@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import mongoose from "mongoose";
 import { AlertCircle, CheckCircle2, Database, Globe, Send, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { connectToDatabase, getDatabaseStatus } from "@/lib/db";
+import { CampaignModel } from "@/models/Campaign";
 import { SubscriptionModel } from "@/models/Subscription";
 import { getCurrentSession } from "@/services/auth.service";
 
@@ -43,14 +45,46 @@ async function OverviewMetrics() {
   await connection();
   const session = await getCurrentSession();
   let activeSubscribers = 0;
+  let campaignsSent = 0;
+  let acceptedTotal = 0;
+  let clickedTotal = 0;
 
   if (session) {
     try {
       await connectToDatabase();
-      activeSubscribers = await SubscriptionModel.countDocuments({
-        userId: session.userId,
-        status: "active",
-      });
+      const userObjId = new mongoose.Types.ObjectId(session.userId);
+      const [subsCount, campaignAgg] = await Promise.all([
+        SubscriptionModel.countDocuments({
+          userId: userObjId,
+          status: "active",
+        }),
+        CampaignModel.aggregate<{
+          _id: null;
+          sentCount: number;
+          accepted: number;
+          clicked: number;
+        }>([
+          {
+            $match: {
+              userId: userObjId,
+              status: { $in: ["completed", "sending", "failed"] },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              sentCount: { $sum: 1 },
+              accepted: { $sum: "$stats.accepted" },
+              clicked: { $sum: "$stats.clicked" },
+            },
+          },
+        ]),
+      ]);
+
+      activeSubscribers = subsCount;
+      campaignsSent = campaignAgg[0]?.sentCount ?? 0;
+      acceptedTotal = campaignAgg[0]?.accepted ?? 0;
+      clickedTotal = campaignAgg[0]?.clicked ?? 0;
     } catch {
       activeSubscribers = 0;
     }
@@ -62,9 +96,21 @@ async function OverviewMetrics() {
       value: activeSubscribers.toLocaleString("en-IN"),
       icon: Users,
     },
-    { label: "Campaigns Sent", value: "0", icon: Send },
-    { label: "Accepted by Push Service", value: "0", icon: CheckCircle2 },
-    { label: "Tracked Clicks", value: "0", icon: Globe },
+    {
+      label: "Campaigns Sent",
+      value: campaignsSent.toLocaleString("en-IN"),
+      icon: Send,
+    },
+    {
+      label: "Accepted by Push Service",
+      value: acceptedTotal.toLocaleString("en-IN"),
+      icon: CheckCircle2,
+    },
+    {
+      label: "Tracked Clicks",
+      value: clickedTotal.toLocaleString("en-IN"),
+      icon: Globe,
+    },
   ];
 
   return (

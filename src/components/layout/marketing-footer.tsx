@@ -43,13 +43,23 @@ export function MarketingFooter() {
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-slate-600">
               <li>
-                <Link href="/docs#privacy" className="hover:text-slate-900">
-                  Privacy &amp; Data Handling
+                <Link href="/privacy" className="hover:text-slate-900">
+                  Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/docs#acceptable-use" className="hover:text-slate-900">
+                <Link href="/terms" className="hover:text-slate-900">
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link href="/acceptable-use" className="hover:text-slate-900">
                   Acceptable Use
+                </Link>
+              </li>
+              <li>
+                <Link href="/report-abuse" className="hover:text-slate-900">
+                  Report Abuse
                 </Link>
               </li>
             </ul>

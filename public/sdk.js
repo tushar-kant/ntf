@@ -79,12 +79,35 @@
     const registration = await getRegistration();
     await navigator.serviceWorker.ready;
 
+    const expectedKey = urlBase64ToUint8Array(config.vapidPublicKey);
     let subscription = await registration.pushManager.getSubscription();
+
+    if (subscription && subscription.options && subscription.options.applicationServerKey) {
+      const existingBytes = new Uint8Array(subscription.options.applicationServerKey);
+      const keysMatch =
+        existingBytes.length === expectedKey.length &&
+        existingBytes.every((val, idx) => val === expectedKey[idx]);
+      if (!keysMatch) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+    }
+
     if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(config.vapidPublicKey),
-      });
+      try {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: expectedKey,
+        });
+      } catch (subErr) {
+        const msg = subErr instanceof Error ? subErr.message : "";
+        if (msg.toLowerCase().includes("push service error")) {
+          throw new Error(
+            "Browser push service error. If using Brave, enable 'Use Google services for push messaging' in brave://settings/privacy, or test in Chrome/Edge."
+          );
+        }
+        throw subErr;
+      }
     }
 
     const subJson = subscription.toJSON();

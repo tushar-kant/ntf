@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiSuccess, handleApiError } from "@/lib/api-response";
+import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
 import { parseWithSchema } from "@/lib/validation";
 import { registerUser } from "@/services/auth.service";
 
@@ -24,6 +25,10 @@ const registerSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    enforceRateLimit(`auth-register:${getClientIp(req)}`, {
+      limit: 10,
+      windowMs: 60_000,
+    });
     const body = await req.json();
     const input = parseWithSchema(registerSchema, body);
     const user = await registerUser({

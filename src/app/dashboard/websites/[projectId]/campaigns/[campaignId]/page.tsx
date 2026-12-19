@@ -28,29 +28,49 @@ interface CampaignDetail {
   completedAt?: string;
 }
 
+interface DeliveryItem {
+  id: string;
+  status: string;
+  providerStatusCode?: number;
+  errorCode?: string;
+  attempts: number;
+  attemptedAt?: string;
+}
+
 export default function CampaignDetailPage() {
   const params = useParams<{ projectId: string; campaignId: string }>();
   const { projectId, campaignId } = params;
 
   const [campaign, setCampaign] = useState<CampaignDetail | null>(null);
+  const [deliveries, setDeliveries] = useState<DeliveryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadCampaign = useCallback(async () => {
     try {
-      const res = await fetch(`/api/projects/${projectId}/campaigns/${campaignId}`);
-      const json = (await res.json()) as {
+      const [cRes, dRes] = await Promise.all([
+        fetch(`/api/projects/${projectId}/campaigns/${campaignId}`),
+        fetch(`/api/projects/${projectId}/campaigns/${campaignId}/deliveries`),
+      ]);
+      const json = (await cRes.json()) as {
         success: boolean;
         data?: { campaign: CampaignDetail };
         error?: { message?: string };
       };
-      if (!res.ok || !json.success || !json.data) {
+      if (!cRes.ok || !json.success || !json.data) {
         setError(json.error?.message || "Failed to load campaign.");
         return;
       }
       setError(null);
       setCampaign(json.data.campaign);
+      const dJson = (await dRes.json()) as {
+        success: boolean;
+        data?: { deliveries: DeliveryItem[] };
+      };
+      if (dRes.ok && dJson.success && dJson.data) {
+        setDeliveries(dJson.data.deliveries);
+      }
     } catch {
       setError("Network error while loading campaign.");
     } finally {
@@ -60,20 +80,33 @@ export default function CampaignDetailPage() {
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/projects/${projectId}/campaigns/${campaignId}`)
-      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
-      .then(({ ok, json }) => {
+    Promise.all([
+      fetch(`/api/projects/${projectId}/campaigns/${campaignId}`).then((r) =>
+        r.json().then((json) => ({ ok: r.ok, json }))
+      ),
+      fetch(`/api/projects/${projectId}/campaigns/${campaignId}/deliveries`).then((r) =>
+        r.json().then((json) => ({ ok: r.ok, json }))
+      ),
+    ])
+      .then(([cResp, dResp]) => {
         if (!active) return;
-        const parsed = json as {
+        const parsed = cResp.json as {
           success: boolean;
           data?: { campaign: CampaignDetail };
           error?: { message?: string };
         };
-        if (!ok || !parsed.success || !parsed.data) {
+        if (!cResp.ok || !parsed.success || !parsed.data) {
           setError(parsed.error?.message || "Failed to load campaign.");
           return;
         }
         setCampaign(parsed.data.campaign);
+        const dParsed = dResp.json as {
+          success: boolean;
+          data?: { deliveries: DeliveryItem[] };
+        };
+        if (dResp.ok && dParsed.success && dParsed.data) {
+          setDeliveries(dParsed.data.deliveries);
+        }
       })
       .catch(() => {
         if (active) setError("Network error while loading campaign.");
@@ -221,6 +254,61 @@ export default function CampaignDetailPage() {
             <span className="font-medium text-slate-900">Credits Charged:</span>{" "}
             {campaign.creditsCharged}
           </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Delivery Attempts</CardTitle>
+          <CardDescription>
+            Normalized per-subscription push service responses (latest 100).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {deliveries.length === 0 ? (
+            <p className="text-sm text-slate-500">No delivery records yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="py-2 pr-4">Status</th>
+                    <th className="py-2 pr-4">HTTP Code</th>
+                    <th className="py-2 pr-4">Diagnostic</th>
+                    <th className="py-2 text-right">Attempted At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {deliveries.map((d) => (
+                    <tr key={d.id}>
+                      <td className="py-2 pr-4">
+                        <Badge
+                          variant={
+                            d.status === "accepted"
+                              ? "success"
+                              : d.status === "expired"
+                              ? "warning"
+                              : "error"
+                          }
+                        >
+                          {d.status}
+                        </Badge>
+                      </td>
+                      <td className="py-2 pr-4 font-mono text-xs text-slate-600">
+                        {d.providerStatusCode ?? "-"}
+                      </td>
+                      <td className="py-2 pr-4 font-mono text-xs text-slate-600">
+                        {d.errorCode || "OK"}
+                      </td>
+                      <td className="py-2 text-right text-xs text-slate-500">
+                        {d.attemptedAt ? new Date(d.attemptedAt).toLocaleString() : "-"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

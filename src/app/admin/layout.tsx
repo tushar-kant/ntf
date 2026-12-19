@@ -43,6 +43,9 @@ async function AdminGuard({ children }: { children: React.ReactNode }) {
                 <Globe className="h-4 w-4" aria-hidden="true" />
                 Websites
               </Link>
+              <Link href="/admin/abuse-reports" className="hover:text-slate-900">
+                Abuse Reports
+              </Link>
             </nav>
           </div>
 

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { CheckCircle2, Globe, KeyRound, Send, ShieldAlert, Wrench } from "lucide-react";
+import { BarChart3, CheckCircle2, Globe, KeyRound, Send, ShieldAlert, Users, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,8 +11,13 @@ import { SubscriptionModel } from "@/models/Subscription";
 import { requireAuth } from "@/services/auth.service";
 import { getProjectForUser } from "@/services/project.service";
 
-async function ProjectOverviewContent({ projectId }: { projectId: string }) {
+async function ProjectOverviewContent({
+  params,
+}: {
+  params: Promise<{ projectId: string }>;
+}) {
   await connection();
+  const { projectId } = await params;
   const user = await requireAuth();
 
   let project;
@@ -49,13 +54,27 @@ async function ProjectOverviewContent({ projectId }: { projectId: string }) {
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/dashboard/websites/${project.id}/subscribers`}
+            className={buttonClassName({ variant: "outline", size: "md" })}
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Subscribers
+          </Link>
           <Link
             href={`/dashboard/websites/${project.id}/campaigns`}
             className={buttonClassName({ variant: "outline", size: "md" })}
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             Campaigns
+          </Link>
+          <Link
+            href={`/dashboard/websites/${project.id}/analytics`}
+            className={buttonClassName({ variant: "outline", size: "md" })}
+          >
+            <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            Analytics
           </Link>
           <Link
             href={`/dashboard/websites/${project.id}/setup`}
@@ -127,13 +146,11 @@ async function ProjectOverviewContent({ projectId }: { projectId: string }) {
   );
 }
 
-export default async function ProjectOverviewPage({
+export default function ProjectOverviewPage({
   params,
 }: {
   params: Promise<{ projectId: string }>;
 }) {
-  const { projectId } = await params;
-
   return (
     <Suspense
       fallback={
@@ -142,7 +159,7 @@ export default async function ProjectOverviewPage({
         </div>
       }
     >
-      <ProjectOverviewContent projectId={projectId} />
+      <ProjectOverviewContent params={params} />
     </Suspense>
   );
 }

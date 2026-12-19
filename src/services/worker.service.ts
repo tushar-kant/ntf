@@ -42,7 +42,7 @@ export async function runWorkerBatch(options?: {
   const batchSize = Math.min(options?.batchSize ?? 50, 100);
   const lockOwner = options?.lockOwner ?? `worker-${process.pid}`;
   const { VAPID_SUBJECT, NEXT_PUBLIC_APP_URL } = getServerEnv();
-  const vapidSubject = VAPID_SUBJECT || "mailto:admin@notifybuff.local";
+  const vapidSubject = VAPID_SUBJECT || "mailto:admin@notifybuff.com";
   const clickEndpoint = `${NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/api/sdk/click`;
 
   let processedJobs = 0;
