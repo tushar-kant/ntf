@@ -4,7 +4,7 @@ import { connectToDatabase } from "@/lib/db";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { DEFAULT_OPT_IN_WIDGET } from "@/lib/widget-helpers";
 import { CampaignModel } from "@/models/Campaign";
-import { ClickEventModel } from "@/models/ClickEvent";
+import { ClickEventModel, type PushTrackingEventType } from "@/models/ClickEvent";
 import { ProjectModel } from "@/models/Project";
 import { SubscriptionModel } from "@/models/Subscription";
 
@@ -241,6 +241,9 @@ export async function recordSdkClick(input: {
   publicProjectId: string;
   campaignId: string;
   endpoint?: string;
+  eventType?: PushTrackingEventType;
+  action?: string;
+  ipAddress?: string;
 }) {
   if (!mongoose.Types.ObjectId.isValid(input.campaignId)) {
     throw new AppError(ErrorCodes.VALIDATION_ERROR, "Invalid campaignId.", 400);
@@ -255,6 +258,10 @@ export async function recordSdkClick(input: {
     throw new AppError(ErrorCodes.NOT_FOUND, "Project not found.", 404);
   }
 
+  const eventType: PushTrackingEventType = input.eventType ?? "click";
+  const now = new Date();
+  const normalizedIp = input.ipAddress?.trim().slice(0, 64) || undefined;
+
   let subscriptionId: mongoose.Types.ObjectId | undefined;
   if (input.endpoint) {
     const sub = await SubscriptionModel.findOne({
@@ -264,6 +271,17 @@ export async function recordSdkClick(input: {
       .select("_id")
       .lean();
     subscriptionId = sub?._id;
+    if (subscriptionId) {
+      await SubscriptionModel.updateOne(
+        { _id: subscriptionId },
+        {
+          $set: {
+            lastSeenAt: now,
+            ...(normalizedIp ? { lastActiveIp: normalizedIp } : {}),
+          },
+        }
+      );
+    }
   }
 
   await ClickEventModel.create({
@@ -271,13 +289,22 @@ export async function recordSdkClick(input: {
     projectId: project._id,
     campaignId: new mongoose.Types.ObjectId(input.campaignId),
     subscriptionId,
-    clickedAt: new Date(),
+    eventType,
+    ...(eventType === "click" && input.action ? { action: input.action.slice(0, 64) } : {}),
+    clickedAt: now,
   });
+
+  const statField =
+    eventType === "impression"
+      ? "stats.shown"
+      : eventType === "dismiss"
+      ? "stats.dismissed"
+      : "stats.clicked";
 
   await CampaignModel.updateOne(
     { _id: input.campaignId, projectId: project._id },
-    { $inc: { "stats.clicked": 1 } }
+    { $inc: { [statField]: 1 } }
   );
 
-  return { recorded: true };
+  return { recorded: true, eventType };
 }

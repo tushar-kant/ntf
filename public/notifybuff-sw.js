@@ -1,5 +1,28 @@
 /* NotifyBuff Customer-Origin Service Worker */
 
+function sendPushTrackingEvent(payload, eventType, action) {
+  if (!payload || !payload.clickEndpoint || !payload.campaignId || !payload.publicProjectId) {
+    return Promise.resolve();
+  }
+  return self.registration.pushManager
+    .getSubscription()
+    .then((sub) =>
+      fetch(payload.clickEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          publicProjectId: payload.publicProjectId,
+          campaignId: payload.campaignId,
+          endpoint: sub ? sub.endpoint : undefined,
+          eventType,
+          action,
+        }),
+      })
+    )
+    .catch(() => {});
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
 
@@ -46,7 +69,11 @@ self.addEventListener("push", (event) => {
     },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.registration
+      .showNotification(title, options)
+      .then(() => sendPushTrackingEvent(options.data, "impression"))
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -72,27 +99,9 @@ self.addEventListener("notificationclick", (event) => {
     return;
   }
 
-  const tasks = [];
-
-  if (payload.clickEndpoint && payload.campaignId && payload.publicProjectId) {
-    tasks.push(
-      self.registration.pushManager
-        .getSubscription()
-        .then((sub) =>
-          fetch(payload.clickEndpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            keepalive: true,
-            body: JSON.stringify({
-              publicProjectId: payload.publicProjectId,
-              campaignId: payload.campaignId,
-              endpoint: sub ? sub.endpoint : undefined,
-            }),
-          })
-        )
-        .catch(() => {})
-    );
-  }
+  const tasks = [
+    sendPushTrackingEvent(payload, "click", event.action || "body"),
+  ];
 
   tasks.push(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
@@ -109,4 +118,9 @@ self.addEventListener("notificationclick", (event) => {
   );
 
   event.waitUntil(Promise.all(tasks));
+});
+
+self.addEventListener("notificationclose", (event) => {
+  const payload = event.notification.data || {};
+  event.waitUntil(sendPushTrackingEvent(payload, "dismiss"));
 });

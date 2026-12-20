@@ -44,7 +44,9 @@ export interface ICampaign extends Document {
     accepted: number;
     failed: number;
     expired: number;
+    shown: number;
     clicked: number;
+    dismissed: number;
   };
   createdAt: Date;
   updatedAt: Date;
@@ -166,7 +168,9 @@ const campaignSchema = new Schema<ICampaign>(
       accepted: { type: Number, default: 0, min: 0 },
       failed: { type: Number, default: 0, min: 0 },
       expired: { type: Number, default: 0, min: 0 },
+      shown: { type: Number, default: 0, min: 0 },
       clicked: { type: Number, default: 0, min: 0 },
+      dismissed: { type: Number, default: 0, min: 0 },
     },
   },
   {

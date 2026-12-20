@@ -22,7 +22,9 @@ interface CampaignDetail {
     accepted: number;
     failed: number;
     expired: number;
+    shown?: number;
     clicked: number;
+    dismissed?: number;
   };
   createdAt: string;
   completedAt?: string;
@@ -207,6 +209,8 @@ export default function CampaignDetailPage() {
     );
   }
 
+  const shownCount = campaign.stats.shown ?? 0;
+  const dismissedCount = campaign.stats.dismissed ?? 0;
   const ctr =
     campaign.stats.accepted > 0
       ? ((campaign.stats.clicked / campaign.stats.accepted) * 100).toFixed(1)
@@ -261,14 +265,16 @@ export default function CampaignDetailPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
         {[
           { label: "Targeted", value: campaign.stats.totalTargeted },
           { label: "Attempted", value: campaign.stats.attempted },
           { label: "Accepted", value: campaign.stats.accepted },
+          { label: "Shown", value: shownCount },
+          { label: "Clicks (CTR)", value: `${campaign.stats.clicked} (${ctr}%)` },
+          { label: "Cleared", value: dismissedCount },
           { label: "Failed", value: campaign.stats.failed },
           { label: "Expired (404/410)", value: campaign.stats.expired },
-          { label: "Clicks (CTR)", value: `${campaign.stats.clicked} (${ctr}%)` },
         ].map((stat) => (
           <Card key={stat.label}>
             <CardHeader className="pb-1">

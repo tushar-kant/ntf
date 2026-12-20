@@ -34,7 +34,9 @@ export interface CampaignDto {
     accepted: number;
     failed: number;
     expired: number;
+    shown: number;
     clicked: number;
+    dismissed: number;
   };
   scheduledAt?: string;
   startedAt?: string;
@@ -73,7 +75,9 @@ function toCampaignDto(c: ICampaign): CampaignDto {
       accepted: c.stats?.accepted ?? 0,
       failed: c.stats?.failed ?? 0,
       expired: c.stats?.expired ?? 0,
+      shown: c.stats?.shown ?? 0,
       clicked: c.stats?.clicked ?? 0,
+      dismissed: c.stats?.dismissed ?? 0,
     },
     scheduledAt: c.scheduledAt?.toISOString(),
     startedAt: c.startedAt?.toISOString(),
