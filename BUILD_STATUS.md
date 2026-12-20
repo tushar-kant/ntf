@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-20
 
-## Current Status: Milestones 1–7 (MVP Complete & Build-Verified)
+## Current Status: Milestones 1–8 (MVP + Free Worker Automation Complete)
 
 ### Completed Milestones
 - **Milestone 1 — Project Foundation:** Next.js 16 App Router + TypeScript + Tailwind CSS v4, live MongoDB Atlas (`notifybuff`), Zod env/validation, error envelope, marketing & dashboard shells.
@@ -16,6 +16,11 @@ Last updated: 2026-12-20
   - Abuse reporting (`AbuseReport` model, `/report-abuse`, `POST /api/abuse-reports`, `/admin/abuse-reports`, `/api/admin/abuse-reports`).
   - Admin / Owner Panel (`/admin`, `/admin/users`, `/admin/projects`, `/admin/abuse-reports`) enforced server-side with `requireAdmin()`.
   - Legal & policy pages (`/privacy`, `/terms`, `/acceptable-use`) and SEO (`src/app/sitemap.ts`, `src/app/robots.ts`).
+- **Milestone 8 — Free Production Deployment & Worker Automation:**
+  - Zero-cost in-app worker automation: `after()` immediate dispatch on send, opportunistic retry sweep on campaign polling, and `recoverStaleJobs()` stale-lock self-healing (5 min threshold).
+  - `GET` + `POST` support on `/api/internal/worker/run` accepting `WORKER_SECRET` or `CRON_SECRET`.
+  - Free cron fallbacks via `vercel.json` (Vercel Hobby Cron) and `.github/workflows/worker-cron.yml` (GitHub Actions 15-min cron).
+  - Built-in queue & uptime observability on `/api/health` and free-tier `DEPLOYMENT_CHECKLIST.md`.
 
 ### Notes for Production Deployment
 - Add production domain to Google Cloud OAuth **Authorized JavaScript origins**.

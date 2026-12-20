@@ -7,23 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-declare global {
-  interface Window {
-    NotifyBuff?: {
-      init: (opts: { projectId: string; apiBase?: string; swPath?: string }) => void;
-      isSupported: () => boolean;
-      getPermission: () => string;
-      subscribe: () => Promise<{ subscribed: boolean; permission: string }>;
-      unsubscribe: () => Promise<{ unsubscribed: boolean }>;
-      getStatus: () => Promise<{
-        supported: boolean;
-        permission: string;
-        subscribed: boolean;
-      }>;
-    };
-  }
-}
-
 export default function DemoCustomerSitePage() {
   const [projectId, setProjectId] = useState("");
   const [sdkLoaded, setSdkLoaded] = useState(false);

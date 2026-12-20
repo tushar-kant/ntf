@@ -7,6 +7,18 @@ import {
   listCampaignsForProject,
 } from "@/services/campaign.service";
 
+const actionButtonSchema = z.object({
+  action: z.string().trim().min(1).max(32),
+  title: z.string().trim().min(1).max(40),
+  url: safeUrlSchema.optional().or(z.literal("")),
+});
+
+const audienceSchema = z.object({
+  type: z.enum(["all", "browser", "recent"]).default("all"),
+  browser: z.string().trim().max(40).optional(),
+  recentDays: z.number().int().min(1).max(365).optional(),
+});
+
 const createCampaignSchema = z.object({
   name: z.string().trim().min(2, "Campaign name must be at least 2 characters.").max(100),
   title: z.string().trim().min(1, "Notification title is required.").max(100),
@@ -14,6 +26,9 @@ const createCampaignSchema = z.object({
   destinationUrl: safeUrlSchema,
   iconUrl: safeUrlSchema.optional().or(z.literal("")),
   imageUrl: safeUrlSchema.optional().or(z.literal("")),
+  actions: z.array(actionButtonSchema).max(2).optional(),
+  audience: audienceSchema.optional(),
+  scheduledAt: z.string().datetime().optional().or(z.literal("")),
 });
 
 export async function GET(
@@ -43,6 +58,12 @@ export async function POST(
       ...input,
       iconUrl: input.iconUrl || undefined,
       imageUrl: input.imageUrl || undefined,
+      actions: input.actions?.map((a) => ({
+        action: a.action,
+        title: a.title,
+        url: a.url || undefined,
+      })),
+      scheduledAt: input.scheduledAt || undefined,
     });
     return apiSuccess({ campaign }, "Campaign draft created", 201);
   } catch (error) {

@@ -14,12 +14,30 @@ self.addEventListener("push", (event) => {
       ? data.title.trim()
       : "New notification";
 
+  const actions = Array.isArray(data.actions)
+    ? data.actions
+        .filter((a) => a && typeof a.action === "string" && typeof a.title === "string")
+        .slice(0, 2)
+        .map((a) => ({ action: a.action, title: a.title }))
+    : undefined;
+
+  const actionUrls = {};
+  if (Array.isArray(data.actions)) {
+    for (const a of data.actions) {
+      if (a && typeof a.action === "string" && typeof a.url === "string" && a.url) {
+        actionUrls[a.action] = a.url;
+      }
+    }
+  }
+
   const options = {
     body: typeof data.body === "string" ? data.body : "",
     icon: typeof data.icon === "string" && data.icon ? data.icon : "/favicon.ico",
     image: typeof data.image === "string" && data.image ? data.image : undefined,
+    actions: actions && actions.length > 0 ? actions : undefined,
     data: {
       url: typeof data.url === "string" && data.url ? data.url : self.location.origin,
+      actionUrls,
       campaignId: typeof data.campaignId === "string" ? data.campaignId : undefined,
       publicProjectId:
         typeof data.publicProjectId === "string" ? data.publicProjectId : undefined,
@@ -35,10 +53,14 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
   const payload = event.notification.data || {};
+  const actionUrl =
+    event.action && payload.actionUrls && payload.actionUrls[event.action]
+      ? payload.actionUrls[event.action]
+      : payload.url;
   let targetUrl;
 
   try {
-    targetUrl = new URL(payload.url || self.location.origin, self.location.origin);
+    targetUrl = new URL(actionUrl || self.location.origin, self.location.origin);
   } catch {
     return;
   }

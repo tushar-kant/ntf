@@ -2,11 +2,16 @@ import { connectToDatabase } from "@/lib/db";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { CREDIT_RATES } from "@/lib/plans";
 import { isValidDestinationUrl, objectIdSchema } from "@/lib/validation";
-import { CampaignModel, type ICampaign } from "@/models/Campaign";
+import {
+  CampaignModel,
+  type ICampaign,
+  type ICampaignAction,
+  type ICampaignAudience,
+} from "@/models/Campaign";
 import { JobModel } from "@/models/Job";
 import { ProjectModel } from "@/models/Project";
 import { SubscriptionModel } from "@/models/Subscription";
-import { deductCredits, refundCredits } from "@/services/wallet.service";
+import { deductCredits, getWalletSummary, refundCredits } from "@/services/wallet.service";
 
 export interface CampaignDto {
   id: string;
@@ -17,6 +22,8 @@ export interface CampaignDto {
   body: string;
   iconUrl?: string;
   imageUrl?: string;
+  actions: ICampaignAction[];
+  audience: ICampaignAudience;
   destinationUrl: string;
   status: string;
   creditsReserved: number;
@@ -29,6 +36,7 @@ export interface CampaignDto {
     expired: number;
     clicked: number;
   };
+  scheduledAt?: string;
   startedAt?: string;
   completedAt?: string;
   createdAt: string;
@@ -45,6 +53,16 @@ function toCampaignDto(c: ICampaign): CampaignDto {
     body: c.body,
     iconUrl: c.iconUrl,
     imageUrl: c.imageUrl,
+    actions: (c.actions ?? []).map((a) => ({
+      action: a.action,
+      title: a.title,
+      url: a.url,
+    })),
+    audience: {
+      type: c.audience?.type ?? "all",
+      browser: c.audience?.browser,
+      recentDays: c.audience?.recentDays,
+    },
     destinationUrl: c.destinationUrl,
     status: c.status,
     creditsReserved: c.creditsReserved,
@@ -57,11 +75,32 @@ function toCampaignDto(c: ICampaign): CampaignDto {
       expired: c.stats?.expired ?? 0,
       clicked: c.stats?.clicked ?? 0,
     },
+    scheduledAt: c.scheduledAt?.toISOString(),
     startedAt: c.startedAt?.toISOString(),
     completedAt: c.completedAt?.toISOString(),
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
   };
+}
+
+export function buildAudienceQuery(
+  projectId: unknown,
+  userId: unknown,
+  audience?: ICampaignAudience
+): Record<string, unknown> {
+  const query: Record<string, unknown> = {
+    projectId,
+    userId,
+    status: "active",
+  };
+  if (audience?.type === "browser" && audience.browser) {
+    query.browser = new RegExp(`^${audience.browser.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+  } else if (audience?.type === "recent" && audience.recentDays) {
+    query.subscribedAt = {
+      $gte: new Date(Date.now() - audience.recentDays * 24 * 60 * 60 * 1000),
+    };
+  }
+  return query;
 }
 
 async function assertProjectOwned(userId: string, projectId: string) {
@@ -103,6 +142,9 @@ export async function createCampaignForProject(
     destinationUrl: string;
     iconUrl?: string;
     imageUrl?: string;
+    actions?: ICampaignAction[];
+    audience?: ICampaignAudience;
+    scheduledAt?: string;
   }
 ): Promise<CampaignDto> {
   const project = await assertProjectOwned(userId, projectId);
@@ -116,6 +158,8 @@ export async function createCampaignForProject(
     );
   }
 
+  const parsedSchedule = input.scheduledAt ? new Date(input.scheduledAt) : undefined;
+
   const campaign = await CampaignModel.create({
     userId,
     projectId: project._id,
@@ -125,12 +169,84 @@ export async function createCampaignForProject(
     body: input.body.trim(),
     iconUrl: input.iconUrl?.trim() || undefined,
     imageUrl: input.imageUrl?.trim() || undefined,
+    actions: (input.actions ?? []).slice(0, 2),
     destinationUrl: input.destinationUrl.trim(),
     status: "draft",
-    audience: { type: "all" },
+    audience: input.audience ?? { type: "all" },
+    scheduledAt: parsedSchedule && !Number.isNaN(parsedSchedule.getTime()) ? parsedSchedule : undefined,
   });
 
   return toCampaignDto(campaign);
+}
+
+export async function estimateCampaignAudience(
+  userId: string,
+  projectId: string,
+  audience?: ICampaignAudience
+) {
+  const project = await assertProjectOwned(userId, projectId);
+  const query = buildAudienceQuery(project._id, userId, audience);
+  const [estimatedAudience, wallet, browsers] = await Promise.all([
+    SubscriptionModel.countDocuments(query),
+    getWalletSummary(userId),
+    SubscriptionModel.distinct("browser", {
+      projectId: project._id,
+      userId,
+      status: "active",
+    }),
+  ]);
+
+  const estimatedCredits = estimatedAudience * CREDIT_RATES.pushRecipient;
+  return {
+    projectName: project.name,
+    projectDomain: project.domain,
+    verificationStatus: project.verification.status,
+    estimatedAudience,
+    estimatedCredits,
+    availableCredits: wallet.totalCredits,
+    sufficientCredits: wallet.totalCredits >= estimatedCredits,
+    availableBrowsers: (browsers as Array<string | null | undefined>)
+      .filter((b): b is string => Boolean(b && b.trim()))
+      .slice(0, 10),
+  };
+}
+
+export async function duplicateCampaignForProject(
+  userId: string,
+  projectId: string,
+  campaignId: string
+): Promise<CampaignDto> {
+  const project = await assertProjectOwned(userId, projectId);
+  const parsed = objectIdSchema.safeParse(campaignId);
+  if (!parsed.success) {
+    throw new AppError(ErrorCodes.NOT_FOUND, "Campaign not found.", 404);
+  }
+
+  const source = await CampaignModel.findOne({
+    _id: parsed.data,
+    projectId: project._id,
+    userId,
+  });
+  if (!source) {
+    throw new AppError(ErrorCodes.NOT_FOUND, "Campaign not found.", 404);
+  }
+
+  const copy = await CampaignModel.create({
+    userId,
+    projectId: project._id,
+    name: `${source.name} (Copy)`.slice(0, 100),
+    channel: source.channel,
+    title: source.title,
+    body: source.body,
+    iconUrl: source.iconUrl,
+    imageUrl: source.imageUrl,
+    actions: source.actions ?? [],
+    destinationUrl: source.destinationUrl,
+    status: "draft",
+    audience: source.audience ?? { type: "all" },
+  });
+
+  return toCampaignDto(copy);
 }
 
 export async function getCampaignForProject(
@@ -257,11 +373,9 @@ export async function sendCampaignForProject(
     );
   }
 
-  const activeSubscribers = await SubscriptionModel.countDocuments({
-    projectId: project._id,
-    userId,
-    status: "active",
-  });
+  const activeSubscribers = await SubscriptionModel.countDocuments(
+    buildAudienceQuery(project._id, userId, campaign.audience)
+  );
 
   if (activeSubscribers === 0) {
     throw new AppError(
@@ -297,7 +411,10 @@ export async function sendCampaignForProject(
         projectId: campaign.projectId,
         campaignId: campaign._id,
         status: "pending",
-        runAt: new Date(),
+        runAt:
+          campaign.scheduledAt && campaign.scheduledAt.getTime() > Date.now()
+            ? campaign.scheduledAt
+            : new Date(),
         attempts: 0,
         maxAttempts: 3,
         idempotencyKey: `send_campaign:${campaign._id.toString()}`,

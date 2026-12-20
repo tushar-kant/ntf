@@ -13,6 +13,8 @@ import {
   Menu,
   Settings,
   ShieldCheck,
+  Sparkles,
+  Terminal,
   UserCircle2,
   X,
 } from "lucide-react";
@@ -29,7 +31,9 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/dashboard/onboarding", label: "Guided Setup", icon: Sparkles },
   { href: "/dashboard/websites", label: "Websites", icon: Globe },
+  { href: "/dashboard/developer", label: "Developer Hub", icon: Terminal },
   { href: "/dashboard/billing", label: "Credits & Billing", icon: Coins },
   { href: "/dashboard/settings/profile", label: "Settings", icon: Settings },
 ];

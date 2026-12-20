@@ -17,10 +17,15 @@ function isValidBearerSecret(authHeader: string | null, expectedSecret: string):
   return crypto.timingSafeEqual(a, b);
 }
 
-export async function POST(req: Request) {
+async function handleWorkerTrigger(req: Request) {
   try {
     const { WORKER_SECRET } = getServerEnv();
-    if (!WORKER_SECRET) {
+    const cronSecret = process.env.CRON_SECRET || undefined;
+    const validSecrets = [WORKER_SECRET, cronSecret].filter(
+      (value): value is string => Boolean(value)
+    );
+
+    if (validSecrets.length === 0) {
       return apiError(
         ErrorCodes.INTERNAL_ERROR,
         "Worker secret is not configured.",
@@ -28,12 +33,17 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!isValidBearerSecret(req.headers.get("authorization"), WORKER_SECRET)) {
+    const authHeader = req.headers.get("authorization");
+    const isAuthorized = validSecrets.some((secret) =>
+      isValidBearerSecret(authHeader, secret)
+    );
+
+    if (!isAuthorized) {
       return apiError(ErrorCodes.UNAUTHORIZED, "Invalid worker authorization.", 401);
     }
 
     const result = await runWorkerBatch({
-      maxJobs: 5,
+      maxJobs: 10,
       batchSize: 50,
     });
 
@@ -41,4 +51,12 @@ export async function POST(req: Request) {
   } catch (error) {
     return handleApiError(error);
   }
+}
+
+export async function GET(req: Request) {
+  return handleWorkerTrigger(req);
+}
+
+export async function POST(req: Request) {
+  return handleWorkerTrigger(req);
 }

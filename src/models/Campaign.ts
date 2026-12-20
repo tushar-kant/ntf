@@ -1,6 +1,18 @@
 import mongoose, { Schema, type Document, type Model } from "mongoose";
 import type { CampaignStatus } from "@/types";
 
+export interface ICampaignAction {
+  action: string;
+  title: string;
+  url?: string;
+}
+
+export interface ICampaignAudience {
+  type: "all" | "browser" | "recent";
+  browser?: string;
+  recentDays?: number;
+}
+
 export interface ICampaign extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
@@ -11,9 +23,10 @@ export interface ICampaign extends Document {
   body: string;
   iconUrl?: string;
   imageUrl?: string;
+  actions?: ICampaignAction[];
   destinationUrl: string;
   status: CampaignStatus;
-  audience: { type: "all" };
+  audience: ICampaignAudience;
   creditsReserved: number;
   creditsCharged: number;
   scheduledAt?: Date;
@@ -78,6 +91,16 @@ const campaignSchema = new Schema<ICampaign>(
       type: String,
       trim: true,
     },
+    actions: {
+      type: [
+        {
+          action: { type: String, required: true, trim: true },
+          title: { type: String, required: true, trim: true, maxlength: 40 },
+          url: { type: String, trim: true },
+        },
+      ],
+      default: [],
+    },
     destinationUrl: {
       type: String,
       required: true,
@@ -92,9 +115,18 @@ const campaignSchema = new Schema<ICampaign>(
     audience: {
       type: {
         type: String,
-        enum: ["all"],
+        enum: ["all", "browser", "recent"],
         default: "all",
         required: true,
+      },
+      browser: {
+        type: String,
+        trim: true,
+      },
+      recentDays: {
+        type: Number,
+        min: 1,
+        max: 365,
       },
     },
     creditsReserved: {

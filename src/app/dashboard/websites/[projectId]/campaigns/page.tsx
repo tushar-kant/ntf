@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Plus, Send } from "lucide-react";
+import { Copy, Plus, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -119,26 +119,35 @@ export default function ProjectCampaignsPage() {
           ) : (
             <div className="divide-y divide-slate-200">
               {campaigns.map((c) => (
-                <Link
+                <div
                   key={c.id}
-                  href={`/dashboard/websites/${projectId}/campaigns/${c.id}`}
-                  className="flex flex-col gap-2 py-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
+                  <Link
+                    href={`/dashboard/websites/${projectId}/campaigns/${c.id}`}
+                    className="min-w-0 flex-1 transition-colors hover:text-indigo-700"
+                  >
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-slate-900">{c.name}</span>
                       <Badge variant={statusVariant(c.status)}>{c.status}</Badge>
                     </div>
                     <p className="mt-0.5 text-sm text-slate-600">{c.title}</p>
-                  </div>
+                  </Link>
 
-                  <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
                     <span>Targeted: {c.stats.totalTargeted}</span>
                     <span>Accepted: {c.stats.accepted}</span>
                     <span>Failed: {c.stats.failed}</span>
                     <span>Clicks: {c.stats.clicked}</span>
+                    <Link
+                      href={`/dashboard/websites/${projectId}/campaigns/new?from=${c.id}`}
+                      className={buttonClassName({ variant: "outline", size: "sm" })}
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Duplicate
+                    </Link>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           )}

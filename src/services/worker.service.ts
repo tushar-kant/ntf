@@ -9,10 +9,58 @@ import { DeliveryModel } from "@/models/Delivery";
 import { JobModel } from "@/models/Job";
 import { ProjectModel } from "@/models/Project";
 import { SubscriptionModel } from "@/models/Subscription";
+import {
+  buildAudienceQuery,
+} from "@/services/campaign.service";
+import { dispatchProjectWebhook } from "@/services/developer.service";
 import { refundCredits } from "@/services/wallet.service";
+
+export const STALE_LOCK_MS = 5 * 60_000;
 
 export function computeRetryDelayMs(attempts: number): number {
   return Math.min(15_000 * Math.pow(2, Math.max(0, attempts)), 300_000);
+}
+
+/**
+ * Resets jobs stuck in "processing" past `staleThresholdMs` back to "pending"
+ * so crashed serverless or worker processes self-heal automatically.
+ */
+export async function recoverStaleJobs(staleThresholdMs = STALE_LOCK_MS): Promise<number> {
+  await connectToDatabase();
+  const cutoff = new Date(Date.now() - staleThresholdMs);
+  const result = await JobModel.updateMany(
+    {
+      status: "processing",
+      lockedAt: { $lt: cutoff },
+    },
+    {
+      $set: {
+        status: "pending",
+        lastErrorCode: "STALE_LOCK_RECOVERED",
+      },
+      $unset: {
+        lockedAt: 1,
+        lockOwner: 1,
+      },
+    }
+  );
+  return result.modifiedCount ?? 0;
+}
+
+/**
+ * Checks whether at least one due pending job exists (optionally for a single campaign).
+ */
+export async function hasDuePendingJobs(campaignId?: string): Promise<boolean> {
+  await connectToDatabase();
+  const filter: Record<string, unknown> = {
+    status: "pending",
+    runAt: { $lte: new Date() },
+  };
+  if (campaignId) {
+    filter.campaignId = campaignId;
+  }
+  const existing = await JobModel.exists(filter);
+  return Boolean(existing);
 }
 
 export function normalizePushErrorCode(statusCode?: number): string {
@@ -45,6 +93,7 @@ export async function runWorkerBatch(options?: {
   const vapidSubject = VAPID_SUBJECT || "mailto:admin@notifybuff.com";
   const clickEndpoint = `${NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/api/sdk/click`;
 
+  const recoveredJobs = await recoverStaleJobs();
   let processedJobs = 0;
   let completedJobs = 0;
   let failedJobs = 0;
@@ -108,6 +157,7 @@ export async function runWorkerBatch(options?: {
         body: campaign.body,
         icon: campaign.iconUrl,
         image: campaign.imageUrl,
+        actions: campaign.actions ?? [],
         url: campaign.destinationUrl,
         campaignId: campaign._id.toString(),
         publicProjectId: project.publicProjectId,
@@ -121,11 +171,11 @@ export async function runWorkerBatch(options?: {
       let lastId: mongoose.Types.ObjectId | null = null;
 
       while (true) {
-        const query: Record<string, unknown> = {
-          projectId: project._id,
-          userId: campaign.userId,
-          status: "active",
-        };
+        const query = buildAudienceQuery(
+          project._id,
+          campaign.userId,
+          campaign.audience
+        );
         if (lastId) {
           query._id = { $gt: lastId };
         }
@@ -243,6 +293,15 @@ export async function runWorkerBatch(options?: {
       job.status = "completed";
       await job.save();
       completedJobs += 1;
+
+      await dispatchProjectWebhook(project._id.toString(), "campaign.completed", {
+        campaignId: campaign._id.toString(),
+        name: campaign.name,
+        accepted,
+        failed,
+        expired,
+        creditsCharged,
+      });
     } catch (err: unknown) {
       const code = err instanceof Error ? err.message.slice(0, 60) : "JOB_FAILED";
       if (job.attempts < job.maxAttempts) {
@@ -272,12 +331,19 @@ export async function runWorkerBatch(options?: {
               description: `Refund for failed campaign "${campaign.name}"`,
             });
           }
+
+          await dispatchProjectWebhook(campaign.projectId.toString(), "campaign.failed", {
+            campaignId: campaign._id.toString(),
+            name: campaign.name,
+            errorCode: code,
+          });
         }
       }
     }
   }
 
   return {
+    recoveredJobs,
     processedJobs,
     completedJobs,
     failedJobs,

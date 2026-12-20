@@ -1,0 +1,19 @@
+name: NotifyBuff Free Worker Cron
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-worker:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.APP_URL != '' && secrets.WORKER_SECRET != '' }}
+    steps:
+      - name: Trigger NotifyBuff Worker Batch
+        run: |
+          status=$(curl -sS -o /tmp/worker-resp.json -w "%{http_code}" \
+            -X POST "${{ secrets.APP_URL }}/api/internal/worker/run" \
+            -H "Authorization: Bearer ${{ secrets.WORKER_SECRET }}")
+          cat /tmp/worker-resp.json
+          test "$status" -eq 200
