@@ -1,46 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { AlertCircle, CheckCircle2, Clock, Database, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Globe, Sparkles } from "lucide-react";
 import { OverviewAnalytics } from "@/components/dashboard/overview-analytics";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getDatabaseStatus } from "@/lib/db";
 import { ONBOARDING_STEPS } from "@/lib/onboarding";
 import { getDashboardInsights } from "@/services/analytics.service";
 import { getCurrentSession } from "@/services/auth.service";
 import { getOnboardingSummaryForUser } from "@/services/onboarding.service";
-
-async function DatabaseStatusBadge() {
-  await connection();
-  const dbStatus = await getDatabaseStatus();
-
-  if (dbStatus.connected) {
-    return (
-      <Badge variant="success">
-        <Database className="h-3.5 w-3.5" aria-hidden="true" />
-        MongoDB Connected
-      </Badge>
-    );
-  }
-
-  if (dbStatus.configured) {
-    return (
-      <Badge variant="error">
-        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-        MongoDB Connection Failed
-      </Badge>
-    );
-  }
-
-  return (
-    <Badge variant="warning">
-      <Database className="h-3.5 w-3.5" aria-hidden="true" />
-      MONGODB_URI Not Set
-    </Badge>
-  );
-}
 
 async function OverviewMetrics() {
   await connection();
@@ -184,21 +153,25 @@ export default function DashboardOverviewPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Overview</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Real-time account summary. Metrics reflect actual database records only.
+            Track your subscribers, push delivery health, and recommended next actions.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Suspense
-            fallback={
-              <Badge variant="neutral">
-                <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                Checking database...
-              </Badge>
-            }
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/onboarding"
+            className={buttonClassName({ variant: "outline", size: "sm" })}
           >
-            <DatabaseStatusBadge />
-          </Suspense>
+            <Sparkles className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            Guided Setup
+          </Link>
+          <Link
+            href="/dashboard/websites"
+            className={buttonClassName({ variant: "primary", size: "sm" })}
+          >
+            <Globe className="h-4 w-4" aria-hidden="true" />
+            Websites
+          </Link>
         </div>
       </div>
 

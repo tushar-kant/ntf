@@ -4,16 +4,18 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowUpRight,
+  BarChart3,
+  BellRing,
   CheckCircle2,
-  Coins,
   Globe,
   Info,
   Laptop,
   MousePointerClick,
-  Send,
   ShieldAlert,
+  Sparkles,
   TrendingUp,
   Users,
+  Wallet,
 } from "lucide-react";
 import {
   Area,
@@ -57,7 +59,9 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
             <CardDescription className="font-medium text-slate-600">
               Active subscribers
             </CardDescription>
-            <Users className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Users className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">
@@ -74,7 +78,9 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
             <CardDescription className="font-medium text-slate-600">
               Notifications accepted
             </CardDescription>
-            <Send className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <BellRing className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">
@@ -91,7 +97,9 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
             <CardDescription className="font-medium text-slate-600">
               Click-through rate
             </CardDescription>
-            <MousePointerClick className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <MousePointerClick className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">
@@ -108,7 +116,9 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
             <CardDescription className="font-medium text-slate-600">
               Available credits
             </CardDescription>
-            <Coins className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">
@@ -128,12 +138,15 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle>Performance (Last 7 Days)</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-4.5 w-4.5 text-indigo-600" aria-hidden="true" />
+                  Performance (Last 7 Days)
+                </CardTitle>
                 <CardDescription>
                   Push service accepted deliveries vs. tracked notification clicks (kept separate).
                 </CardDescription>
               </div>
-              <Badge variant="neutral">Real DB records</Badge>
+              <Badge variant="neutral">Last 7 days</Badge>
             </div>
           </CardHeader>
           <CardContent>
@@ -187,9 +200,12 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
 
         <Card>
           <CardHeader>
-            <CardTitle>Recommended next actions</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="h-4.5 w-4.5 text-indigo-600" aria-hidden="true" />
+              Recommended next actions
+            </CardTitle>
             <CardDescription>
-              Based on your actual campaigns, subscribers, and credit balance.
+              Actionable insights from your campaigns, subscribers, and credit balance.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">

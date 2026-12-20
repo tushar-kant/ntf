@@ -15,6 +15,9 @@ export interface ISubscription extends Document {
   origin: string;
   userAgent?: string;
   browser?: string;
+  timezone?: string;
+  tags: string[];
+  attributes?: Record<string, string>;
   subscribedAt: Date;
   lastSeenAt?: Date;
   unsubscribedAt?: Date;
@@ -70,6 +73,20 @@ const subscriptionSchema = new Schema<ISubscription>(
     },
     browser: {
       type: String,
+    },
+    timezone: {
+      type: String,
+      trim: true,
+    },
+    tags: {
+      type: [String],
+      default: [],
+      index: true,
+    },
+    attributes: {
+      type: Map,
+      of: String,
+      default: {},
     },
     subscribedAt: {
       type: Date,

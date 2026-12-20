@@ -99,6 +99,8 @@ export function buildAudienceQuery(
     query.subscribedAt = {
       $gte: new Date(Date.now() - audience.recentDays * 24 * 60 * 60 * 1000),
     };
+  } else if (audience?.type === "tag" && audience.tag) {
+    query.tags = audience.tag.trim().toLowerCase();
   }
   return query;
 }
@@ -144,6 +146,7 @@ export async function createCampaignForProject(
     imageUrl?: string;
     actions?: ICampaignAction[];
     audience?: ICampaignAudience;
+    quietHours?: { enabled: boolean; startHour: number; endHour: number };
     scheduledAt?: string;
   }
 ): Promise<CampaignDto> {
@@ -173,6 +176,7 @@ export async function createCampaignForProject(
     destinationUrl: input.destinationUrl.trim(),
     status: "draft",
     audience: input.audience ?? { type: "all" },
+    quietHours: input.quietHours,
     scheduledAt: parsedSchedule && !Number.isNaN(parsedSchedule.getTime()) ? parsedSchedule : undefined,
   });
 
@@ -186,10 +190,15 @@ export async function estimateCampaignAudience(
 ) {
   const project = await assertProjectOwned(userId, projectId);
   const query = buildAudienceQuery(project._id, userId, audience);
-  const [estimatedAudience, wallet, browsers] = await Promise.all([
+  const [estimatedAudience, wallet, browsers, tags] = await Promise.all([
     SubscriptionModel.countDocuments(query),
     getWalletSummary(userId),
     SubscriptionModel.distinct("browser", {
+      projectId: project._id,
+      userId,
+      status: "active",
+    }),
+    SubscriptionModel.distinct("tags", {
       projectId: project._id,
       userId,
       status: "active",
@@ -208,6 +217,9 @@ export async function estimateCampaignAudience(
     availableBrowsers: (browsers as Array<string | null | undefined>)
       .filter((b): b is string => Boolean(b && b.trim()))
       .slice(0, 10),
+    availableTags: (tags as Array<string | null | undefined>)
+      .filter((t): t is string => Boolean(t && t.trim()))
+      .slice(0, 20),
   };
 }
 

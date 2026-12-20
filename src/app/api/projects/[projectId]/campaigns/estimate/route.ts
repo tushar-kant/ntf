@@ -12,6 +12,7 @@ export async function GET(
     const { searchParams } = new URL(req.url);
     const typeParam = searchParams.get("audienceType");
     const browser = searchParams.get("browser") ?? undefined;
+    const tag = searchParams.get("tag") ?? undefined;
     const recentDaysRaw = Number(searchParams.get("recentDays") ?? "7");
 
     const audience =
@@ -22,7 +23,9 @@ export async function GET(
               type: "recent" as const,
               recentDays: Number.isFinite(recentDaysRaw) && recentDaysRaw > 0 ? recentDaysRaw : 7,
             }
-          : { type: "all" as const };
+          : typeParam === "tag" && tag
+            ? { type: "tag" as const, tag }
+            : { type: "all" as const };
 
     const estimate = await estimateCampaignAudience(user.userId, projectId, audience);
     return apiSuccess({ estimate }, "Audience and credit estimate calculated");

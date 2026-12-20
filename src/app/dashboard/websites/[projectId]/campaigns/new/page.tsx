@@ -43,6 +43,7 @@ interface EstimateData {
   availableCredits: number;
   sufficientCredits: boolean;
   availableBrowsers: string[];
+  availableTags?: string[];
 }
 
 const QUICK_EMOJIS = ["🔥", "🎉", "⚡", "🎁", "🚀", "✨", "⏰", "🛍️"];
@@ -62,12 +63,14 @@ export default function NewCampaignStudioPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [actions, setActions] = useState<ActionButtonDraft[]>([]);
 
-  const [audienceType, setAudienceType] = useState<"all" | "browser" | "recent">("all");
+  const [audienceType, setAudienceType] = useState<"all" | "browser" | "recent" | "tag">("all");
   const [audienceBrowser, setAudienceBrowser] = useState("");
+  const [audienceTag, setAudienceTag] = useState("");
   const [recentDays, setRecentDays] = useState(7);
 
   const [scheduleMode, setScheduleMode] = useState<"now" | "later">("now");
   const [scheduledLocal, setScheduledLocal] = useState("");
+  const [quietHoursEnabled, setQuietHoursEnabled] = useState(false);
 
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
   const [confirmedSend, setConfirmedSend] = useState(false);
@@ -131,6 +134,9 @@ export default function NewCampaignStudioPage() {
     if (audienceType === "browser" && audienceBrowser) {
       qs.set("browser", audienceBrowser);
     }
+    if (audienceType === "tag" && audienceTag) {
+      qs.set("tag", audienceTag);
+    }
     if (audienceType === "recent") {
       qs.set("recentDays", String(recentDays));
     }
@@ -164,7 +170,7 @@ export default function NewCampaignStudioPage() {
     return () => {
       active = false;
     };
-  }, [projectId, audienceType, audienceBrowser, recentDays]);
+  }, [projectId, audienceType, audienceBrowser, audienceTag, recentDays]);
 
   function addEmojiToTitle(emoji: string) {
     setTitle((prev) => `${prev}${prev ? " " : ""}${emoji}`.slice(0, 100));
@@ -266,7 +272,11 @@ export default function NewCampaignStudioPage() {
             type: audienceType,
             browser: audienceType === "browser" ? audienceBrowser : undefined,
             recentDays: audienceType === "recent" ? recentDays : undefined,
+            tag: audienceType === "tag" ? audienceTag : undefined,
           },
+          quietHours: quietHoursEnabled
+            ? { enabled: true, startHour: 22, endHour: 8 }
+            : undefined,
           scheduledAt: scheduledAtIso || "",
         }),
       });
@@ -557,17 +567,18 @@ export default function NewCampaignStudioPage() {
             {/* Audience Selection */}
             <div className="rounded-lg border border-slate-200 p-4">
               <p className="text-sm font-semibold text-slate-900">Target Audience</p>
-              <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
-                  { id: "all", label: "All Active Subscribers" },
-                  { id: "browser", label: "Filter by Browser" },
-                  { id: "recent", label: "Recent Subscribers" },
+                  { id: "all", label: "All Active" },
+                  { id: "tag", label: "Filter by Tag" },
+                  { id: "browser", label: "By Browser" },
+                  { id: "recent", label: "Recent" },
                 ].map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() =>
-                      setAudienceType(opt.id as "all" | "browser" | "recent")
+                      setAudienceType(opt.id as "all" | "browser" | "recent" | "tag")
                     }
                     className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
                       audienceType === opt.id
@@ -579,6 +590,27 @@ export default function NewCampaignStudioPage() {
                   </button>
                 ))}
               </div>
+
+              {audienceType === "tag" && (
+                <div className="mt-3">
+                  <label className="block text-xs font-medium text-slate-600">
+                    Subscriber Tag
+                  </label>
+                  <input
+                    type="text"
+                    value={audienceTag}
+                    onChange={(e) => setAudienceTag(e.target.value)}
+                    list="available-tags-list"
+                    placeholder="e.g., vip or electronics"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                  <datalist id="available-tags-list">
+                    {(estimate?.availableTags ?? []).map((t) => (
+                      <option key={t} value={t} />
+                    ))}
+                  </datalist>
+                </div>
+              )}
 
               {audienceType === "browser" && (
                 <div className="mt-3">
@@ -663,6 +695,15 @@ export default function NewCampaignStudioPage() {
                   />
                 </div>
               )}
+
+              <label className="mt-3 flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={quietHoursEnabled}
+                  onChange={(e) => setQuietHoursEnabled(e.target.checked)}
+                />
+                Respect subscriber timezone quiet hours (skip 10 PM – 8 AM local time; unused credits refunded)
+              </label>
             </div>
           </CardContent>
         </Card>

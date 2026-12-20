@@ -8,6 +8,7 @@ import { registerPushSubscription } from "@/services/subscription.service";
 const subscribeSchema = z.object({
   publicProjectId: z.string().trim().min(4),
   origin: z.string().url().optional(),
+  timezone: z.string().trim().max(64).optional(),
   subscription: z.object({
     endpoint: z.string().url(),
     keys: z.object({
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
       endpoint: input.subscription.endpoint,
       keys: input.subscription.keys,
       userAgent: req.headers.get("user-agent") || undefined,
+      timezone: input.timezone,
     });
 
     const res = apiSuccess(result, "Subscription saved", 201);

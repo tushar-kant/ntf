@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { connectToDatabase } from "@/lib/db";
 import { AppError, ErrorCodes } from "@/lib/errors";
+import { DEFAULT_OPT_IN_WIDGET } from "@/lib/widget-helpers";
 import { CampaignModel } from "@/models/Campaign";
 import { ClickEventModel } from "@/models/ClickEvent";
 import { ProjectModel } from "@/models/Project";
@@ -80,6 +81,15 @@ export async function getPublicSdkConfig(
     domain: project.domain,
     vapidPublicKey: project.vapid.publicKey,
     verified: project.verification.status === "verified",
+    optInWidget: {
+      enabled: project.optInWidget?.enabled ?? DEFAULT_OPT_IN_WIDGET.enabled,
+      style: project.optInWidget?.style ?? DEFAULT_OPT_IN_WIDGET.style,
+      position: project.optInWidget?.position ?? DEFAULT_OPT_IN_WIDGET.position,
+      promptText: project.optInWidget?.promptText ?? DEFAULT_OPT_IN_WIDGET.promptText,
+      buttonText: project.optInWidget?.buttonText ?? DEFAULT_OPT_IN_WIDGET.buttonText,
+      accentColor: project.optInWidget?.accentColor ?? DEFAULT_OPT_IN_WIDGET.accentColor,
+      delaySeconds: project.optInWidget?.delaySeconds ?? DEFAULT_OPT_IN_WIDGET.delaySeconds,
+    },
   };
 }
 
@@ -89,6 +99,7 @@ export async function registerPushSubscription(input: {
   endpoint: string;
   keys: { p256dh: string; auth: string };
   userAgent?: string;
+  timezone?: string;
 }) {
   await connectToDatabase();
 
@@ -146,6 +157,7 @@ export async function registerPushSubscription(input: {
         origin: input.origin,
         userAgent: input.userAgent?.slice(0, 300),
         browser: detectBrowserName(input.userAgent),
+        ...(input.timezone ? { timezone: input.timezone } : {}),
         lastSeenAt: now,
       },
       $setOnInsert: {

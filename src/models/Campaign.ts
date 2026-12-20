@@ -8,9 +8,10 @@ export interface ICampaignAction {
 }
 
 export interface ICampaignAudience {
-  type: "all" | "browser" | "recent";
+  type: "all" | "browser" | "recent" | "tag";
   browser?: string;
   recentDays?: number;
+  tag?: string;
 }
 
 export interface ICampaign extends Document {
@@ -27,6 +28,11 @@ export interface ICampaign extends Document {
   destinationUrl: string;
   status: CampaignStatus;
   audience: ICampaignAudience;
+  quietHours?: {
+    enabled: boolean;
+    startHour: number;
+    endHour: number;
+  };
   creditsReserved: number;
   creditsCharged: number;
   scheduledAt?: Date;
@@ -115,7 +121,7 @@ const campaignSchema = new Schema<ICampaign>(
     audience: {
       type: {
         type: String,
-        enum: ["all", "browser", "recent"],
+        enum: ["all", "browser", "recent", "tag"],
         default: "all",
         required: true,
       },
@@ -128,6 +134,16 @@ const campaignSchema = new Schema<ICampaign>(
         min: 1,
         max: 365,
       },
+      tag: {
+        type: String,
+        trim: true,
+        lowercase: true,
+      },
+    },
+    quietHours: {
+      enabled: { type: Boolean, default: false },
+      startHour: { type: Number, default: 22, min: 0, max: 23 },
+      endHour: { type: Number, default: 8, min: 0, max: 23 },
     },
     creditsReserved: {
       type: Number,

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { CheckCircle2, ShieldAlert } from "lucide-react";
+import { WidgetAndInstallCard } from "@/components/websites/widget-and-install-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -248,6 +249,11 @@ export default function ProjectSetupPage() {
           </div>
         </CardContent>
       </Card>
+
+      <WidgetAndInstallCard
+        projectId={projectId}
+        publicProjectId={config.project.publicProjectId}
+      />
     </div>
   );
 }

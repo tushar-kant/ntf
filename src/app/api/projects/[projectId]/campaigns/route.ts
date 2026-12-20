@@ -14,9 +14,10 @@ const actionButtonSchema = z.object({
 });
 
 const audienceSchema = z.object({
-  type: z.enum(["all", "browser", "recent"]).default("all"),
+  type: z.enum(["all", "browser", "recent", "tag"]).default("all"),
   browser: z.string().trim().max(40).optional(),
   recentDays: z.number().int().min(1).max(365).optional(),
+  tag: z.string().trim().max(40).optional(),
 });
 
 const createCampaignSchema = z.object({
@@ -28,6 +29,13 @@ const createCampaignSchema = z.object({
   imageUrl: safeUrlSchema.optional().or(z.literal("")),
   actions: z.array(actionButtonSchema).max(2).optional(),
   audience: audienceSchema.optional(),
+  quietHours: z
+    .object({
+      enabled: z.boolean(),
+      startHour: z.number().int().min(0).max(23),
+      endHour: z.number().int().min(0).max(23),
+    })
+    .optional(),
   scheduledAt: z.string().datetime().optional().or(z.literal("")),
 });
 

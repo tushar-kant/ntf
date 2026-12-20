@@ -121,6 +121,10 @@
       body: JSON.stringify({
         publicProjectId: state.projectId,
         origin: global.location.origin,
+        timezone:
+          typeof Intl !== "undefined"
+            ? Intl.DateTimeFormat().resolvedOptions().timeZone
+            : undefined,
         subscription: {
           endpoint: subJson.endpoint,
           keys: {
@@ -188,6 +192,191 @@
     };
   }
 
+  async function setTags(tags, attributes) {
+    if (!isSupported() || !state.projectId) return { tags: [] };
+    const registration = await navigator.serviceWorker.getRegistration(state.swPath);
+    const sub = registration ? await registration.pushManager.getSubscription() : null;
+    if (!sub) return { tags: [] };
+    const res = await fetch(`${state.apiBase}/api/sdk/tags`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        publicProjectId: state.projectId,
+        endpoint: sub.endpoint,
+        tags: Array.isArray(tags) ? tags : [],
+        attributes: attributes || undefined,
+      }),
+    });
+    const json = await res.json();
+    return json.data || { tags: [] };
+  }
+
+  async function trackEvent(eventName) {
+    if (!isSupported() || !state.projectId || !eventName) return { queuedCount: 0 };
+    const registration = await navigator.serviceWorker.getRegistration(state.swPath);
+    const sub = registration ? await registration.pushManager.getSubscription() : null;
+    if (!sub) return { queuedCount: 0 };
+    const res = await fetch(`${state.apiBase}/api/sdk/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        publicProjectId: state.projectId,
+        endpoint: sub.endpoint,
+        eventName: String(eventName),
+      }),
+    });
+    const json = await res.json();
+    return json.data || { queuedCount: 0 };
+  }
+
+  function renderOptInWidget(widget) {
+    if (typeof document === "undefined" || !widget || !widget.enabled) return;
+    if (document.getElementById("notifybuff-widget-root")) return;
+    try {
+      if (global.sessionStorage.getItem("nb_widget_dismissed") === "1") return;
+    } catch {}
+
+    const root = document.createElement("div");
+    root.id = "notifybuff-widget-root";
+    const color = /^#[0-9a-fA-F]{6}$/.test(widget.accentColor || "")
+      ? widget.accentColor
+      : "#4f46e5";
+
+    const isTop = widget.style === "banner" || widget.position === "top";
+    const isLeft = widget.position === "bottom-left";
+    root.style.position = "fixed";
+    root.style.zIndex = "2147483000";
+    root.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+    if (widget.style === "banner") {
+      root.style.top = "0";
+      root.style.left = "0";
+      root.style.right = "0";
+      root.style.background = "#0f172a";
+      root.style.color = "#ffffff";
+      root.style.padding = "10px 16px";
+      root.style.display = "flex";
+      root.style.alignItems = "center";
+      root.style.justifyContent = "center";
+      root.style.gap = "12px";
+      root.style.boxShadow = "0 4px 14px rgba(0,0,0,0.15)";
+    } else {
+      root.style[isTop ? "top" : "bottom"] = "20px";
+      root.style[isLeft ? "left" : "right"] = "20px";
+    }
+
+    const dismiss = () => {
+      try {
+        global.sessionStorage.setItem("nb_widget_dismissed", "1");
+      } catch {}
+      root.remove();
+    };
+
+    if (widget.style === "bell") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.title = widget.promptText || "Enable notifications";
+      btn.setAttribute("aria-label", widget.promptText || "Enable notifications");
+      btn.style.width = "48px";
+      btn.style.height = "48px";
+      btn.style.borderRadius = "9999px";
+      btn.style.border = "none";
+      btn.style.background = color;
+      btn.style.color = "#ffffff";
+      btn.style.cursor = "pointer";
+      btn.style.boxShadow = "0 8px 24px rgba(15, 23, 42, 0.25)";
+      btn.style.fontSize = "20px";
+      btn.textContent = "🔔";
+      btn.onclick = async () => {
+        try {
+          await subscribe();
+          root.remove();
+        } catch {}
+      };
+      root.appendChild(btn);
+    } else {
+      const box = document.createElement("div");
+      if (widget.style === "card") {
+        box.style.background = "#ffffff";
+        box.style.color = "#0f172a";
+        box.style.border = "1px solid #e2e8f0";
+        box.style.borderRadius = "12px";
+        box.style.padding = "14px 16px";
+        box.style.maxWidth = "320px";
+        box.style.boxShadow = "0 12px 30px rgba(15, 23, 42, 0.16)";
+      } else {
+        box.style.display = "flex";
+        box.style.alignItems = "center";
+        box.style.gap = "12px";
+      }
+
+      const text = document.createElement("span");
+      text.textContent = widget.promptText || "Get instant updates!";
+      text.style.fontSize = "13px";
+      text.style.fontWeight = "600";
+      if (widget.style === "card") {
+        text.style.display = "block";
+        text.style.marginBottom = "10px";
+      }
+
+      const allowBtn = document.createElement("button");
+      allowBtn.type = "button";
+      allowBtn.textContent = widget.buttonText || "Allow Notifications";
+      allowBtn.style.background = color;
+      allowBtn.style.color = "#ffffff";
+      allowBtn.style.border = "none";
+      allowBtn.style.borderRadius = "8px";
+      allowBtn.style.padding = "7px 12px";
+      allowBtn.style.fontSize = "12px";
+      allowBtn.style.fontWeight = "600";
+      allowBtn.style.cursor = "pointer";
+      allowBtn.onclick = async () => {
+        try {
+          await subscribe();
+          root.remove();
+        } catch {}
+      };
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.textContent = "Later";
+      closeBtn.style.background = "transparent";
+      closeBtn.style.color = widget.style === "card" ? "#64748b" : "#cbd5e1";
+      closeBtn.style.border = "none";
+      closeBtn.style.marginLeft = "8px";
+      closeBtn.style.fontSize = "12px";
+      closeBtn.style.cursor = "pointer";
+      closeBtn.onclick = dismiss;
+
+      box.appendChild(text);
+      box.appendChild(allowBtn);
+      box.appendChild(closeBtn);
+      root.appendChild(box);
+    }
+
+    document.body.appendChild(root);
+  }
+
+  async function autoMountWidget() {
+    if (!state.projectId || !isSupported()) return;
+    try {
+      const status = await getStatus();
+      if (!status.supported || status.subscribed || status.permission !== "default") return;
+      const config = await fetchConfig();
+      if (!config.optInWidget || !config.optInWidget.enabled) return;
+      const delayMs = Math.max(0, Number(config.optInWidget.delaySeconds || 0)) * 1000;
+      setTimeout(() => renderOptInWidget(config.optInWidget), delayMs);
+    } catch {}
+  }
+
+  if (typeof document !== "undefined" && state.projectId) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", autoMountWidget);
+    } else {
+      void autoMountWidget();
+    }
+  }
+
   global.NotifyBuff = {
     init,
     isSupported,
@@ -195,5 +384,7 @@
     subscribe,
     unsubscribe,
     getStatus,
+    setTags,
+    trackEvent,
   };
 })(window);

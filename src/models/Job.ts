@@ -3,10 +3,12 @@ import type { JobStatus } from "@/types";
 
 export interface IJob extends Document {
   _id: mongoose.Types.ObjectId;
-  type: "send_campaign";
+  type: "send_campaign" | "send_automation";
   userId: mongoose.Types.ObjectId;
   projectId: mongoose.Types.ObjectId;
-  campaignId: mongoose.Types.ObjectId;
+  campaignId?: mongoose.Types.ObjectId;
+  automationId?: mongoose.Types.ObjectId;
+  subscriptionId?: mongoose.Types.ObjectId;
   status: JobStatus;
   runAt: Date;
   lockedAt?: Date;
@@ -23,7 +25,7 @@ const jobSchema = new Schema<IJob>(
   {
     type: {
       type: String,
-      enum: ["send_campaign"],
+      enum: ["send_campaign", "send_automation"],
       default: "send_campaign",
       required: true,
     },
@@ -40,7 +42,14 @@ const jobSchema = new Schema<IJob>(
     campaignId: {
       type: Schema.Types.ObjectId,
       ref: "Campaign",
-      required: true,
+    },
+    automationId: {
+      type: Schema.Types.ObjectId,
+      ref: "Automation",
+    },
+    subscriptionId: {
+      type: Schema.Types.ObjectId,
+      ref: "Subscription",
     },
     status: {
       type: String,

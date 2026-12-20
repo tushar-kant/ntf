@@ -43,6 +43,11 @@ export interface NotifyBuffClient {
     permission: string;
     subscribed: boolean;
   }>;
+  setTags?: (
+    tags: string[],
+    attributes?: Record<string, string>
+  ) => Promise<{ tags: string[] }>;
+  trackEvent?: (eventName: string) => Promise<{ queuedCount: number }>;
   reportDiagnostic?: (errorCode: string, detail: string) => Promise<void>;
 }
 

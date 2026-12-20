@@ -2,8 +2,13 @@ import mongoose from "mongoose";
 import { sendNotification } from "web-push";
 import { decryptSecret } from "@/lib/crypto";
 import { connectToDatabase } from "@/lib/db";
+import {
+  computeAdaptivePauseMs,
+  isInsideQuietHours,
+} from "@/lib/dispatch-helpers";
 import { getServerEnv } from "@/lib/env";
 import { CREDIT_RATES } from "@/lib/plans";
+import { AutomationModel } from "@/models/Automation";
 import { CampaignModel } from "@/models/Campaign";
 import { DeliveryModel } from "@/models/Delivery";
 import { JobModel } from "@/models/Job";
@@ -13,7 +18,7 @@ import {
   buildAudienceQuery,
 } from "@/services/campaign.service";
 import { dispatchProjectWebhook } from "@/services/developer.service";
-import { refundCredits } from "@/services/wallet.service";
+import { deductCredits, refundCredits } from "@/services/wallet.service";
 
 export const STALE_LOCK_MS = 5 * 60_000;
 
@@ -126,6 +131,102 @@ export async function runWorkerBatch(options?: {
     processedJobs += 1;
 
     try {
+      if (job.type === "send_automation") {
+        const automation = job.automationId
+          ? await AutomationModel.findById(job.automationId)
+          : null;
+        const sub = job.subscriptionId
+          ? await SubscriptionModel.findById(job.subscriptionId).select(
+              "+endpoint +keys.p256dh +keys.auth"
+            )
+          : null;
+        const project = await ProjectModel.findById(job.projectId).select(
+          "+vapid.encryptedPrivateKey"
+        );
+
+        if (
+          !automation ||
+          automation.status !== "active" ||
+          !sub ||
+          sub.status !== "active" ||
+          !project ||
+          !project.vapid?.publicKey ||
+          !project.vapid?.encryptedPrivateKey
+        ) {
+          job.status = "completed";
+          await job.save();
+          completedJobs += 1;
+          continue;
+        }
+
+        const cost = CREDIT_RATES.pushRecipient;
+        await deductCredits({
+          userId: automation.userId.toString(),
+          credits: cost,
+          feature: "automation",
+          referenceId: `auto:${job._id.toString()}`,
+          projectId: project._id.toString(),
+          description: `Automation "${automation.name}"`,
+        });
+
+        const privateKey = decryptSecret(project.vapid.encryptedPrivateKey);
+        const payload = JSON.stringify({
+          title: automation.title,
+          body: automation.body,
+          icon: automation.iconUrl,
+          url: automation.destinationUrl,
+          publicProjectId: project.publicProjectId,
+        });
+
+        try {
+          await sendNotification(
+            { endpoint: sub.endpoint, keys: sub.keys },
+            payload,
+            {
+              vapidDetails: {
+                subject: vapidSubject,
+                publicKey: project.vapid.publicKey,
+                privateKey,
+              },
+              TTL: 60 * 60 * 24,
+            }
+          );
+
+          await AutomationModel.updateOne(
+            { _id: automation._id },
+            { $inc: { "stats.accepted": 1, "stats.creditsCharged": cost } }
+          );
+        } catch (pushErr: unknown) {
+          const statusCode =
+            typeof pushErr === "object" && pushErr !== null && "statusCode" in pushErr
+              ? Number((pushErr as { statusCode?: number }).statusCode)
+              : undefined;
+          if (statusCode === 404 || statusCode === 410) {
+            await SubscriptionModel.updateOne(
+              { _id: sub._id },
+              { $set: { status: "expired" } }
+            );
+          }
+          await refundCredits({
+            userId: automation.userId.toString(),
+            credits: cost,
+            feature: "automation",
+            referenceId: `auto_refund:${job._id.toString()}`,
+            projectId: project._id.toString(),
+            description: `Refund for unaccepted automation "${automation.name}"`,
+          });
+          await AutomationModel.updateOne(
+            { _id: automation._id },
+            { $inc: { "stats.failed": 1 } }
+          );
+        }
+
+        job.status = "completed";
+        await job.save();
+        completedJobs += 1;
+        continue;
+      }
+
       const campaign = await CampaignModel.findById(job.campaignId);
       if (!campaign || campaign.status === "cancelled") {
         job.status = "completed";
@@ -192,14 +293,24 @@ export async function runWorkerBatch(options?: {
 
         lastId = subs[subs.length - 1]._id;
 
-        const chunks = chunkArray(subs, 10);
+        const chunks = chunkArray(subs, 25);
+        let consecutiveRateLimits = 0;
+
         for (const chunk of chunks) {
+          let chunkRateLimited = 0;
+
           await Promise.allSettled(
             chunk.map(async (sub) => {
+              if (isInsideQuietHours(sub.timezone, campaign.quietHours)) {
+                return;
+              }
+
               attempted += 1;
               const attemptedAt = new Date();
-              try {
-                const res = await sendNotification(
+              let attemptsUsed = 1;
+
+              const attemptSend = () =>
+                sendNotification(
                   {
                     endpoint: sub.endpoint,
                     keys: {
@@ -217,6 +328,28 @@ export async function runWorkerBatch(options?: {
                   }
                 );
 
+              try {
+                let res;
+                try {
+                  res = await attemptSend();
+                } catch (firstErr: unknown) {
+                  const firstStatus =
+                    typeof firstErr === "object" &&
+                    firstErr !== null &&
+                    "statusCode" in firstErr &&
+                    typeof (firstErr as { statusCode?: unknown }).statusCode === "number"
+                      ? (firstErr as { statusCode: number }).statusCode
+                      : undefined;
+                  if (firstStatus === 429) {
+                    chunkRateLimited += 1;
+                    attemptsUsed = 2;
+                    await new Promise((r) => setTimeout(r, 300));
+                    res = await attemptSend();
+                  } else {
+                    throw firstErr;
+                  }
+                }
+
                 accepted += 1;
                 await DeliveryModel.create({
                   userId: campaign.userId,
@@ -225,7 +358,7 @@ export async function runWorkerBatch(options?: {
                   subscriptionId: sub._id,
                   status: "accepted",
                   providerStatusCode: res.statusCode,
-                  attempts: 1,
+                  attempts: attemptsUsed,
                   attemptedAt,
                   acceptedAt: new Date(),
                 });
@@ -257,13 +390,30 @@ export async function runWorkerBatch(options?: {
                   status: isExpired ? "expired" : "failed",
                   providerStatusCode: statusCode,
                   errorCode: normalizePushErrorCode(statusCode),
-                  attempts: 1,
+                  attempts: attemptsUsed,
                   attemptedAt,
                 });
               }
             })
           );
+
+          if (chunkRateLimited > 0) {
+            consecutiveRateLimits += 1;
+            const pauseMs = computeAdaptivePauseMs(consecutiveRateLimits);
+            if (pauseMs > 0) {
+              await new Promise((r) => setTimeout(r, pauseMs));
+            }
+          } else {
+            consecutiveRateLimits = 0;
+          }
         }
+
+        // Persist incremental stats after each batch so live SSE streams stay fresh
+        campaign.stats.attempted = attempted;
+        campaign.stats.accepted = accepted;
+        campaign.stats.failed = failed;
+        campaign.stats.expired = expired;
+        await campaign.save();
       }
 
       const creditsCharged = accepted * CREDIT_RATES.pushRecipient;

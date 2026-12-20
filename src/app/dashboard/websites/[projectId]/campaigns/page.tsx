@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Copy, Plus, Send } from "lucide-react";
+import { Copy, Plus, Send, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,13 +80,22 @@ export default function ProjectCampaignsPage() {
           </p>
         </div>
 
-        <Link
-          href={`/dashboard/websites/${projectId}/campaigns/new`}
-          className={buttonClassName({ variant: "primary", size: "md" })}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          New Campaign
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/dashboard/websites/${projectId}/automations`}
+            className={buttonClassName({ variant: "outline", size: "md" })}
+          >
+            <Zap className="h-4 w-4" aria-hidden="true" />
+            Automations
+          </Link>
+          <Link
+            href={`/dashboard/websites/${projectId}/campaigns/new`}
+            className={buttonClassName({ variant: "primary", size: "md" })}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Campaign
+          </Link>
+        </div>
       </div>
 
       {error ? (

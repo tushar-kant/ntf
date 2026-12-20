@@ -18,6 +18,19 @@ export interface IProjectOnboarding {
   completedAt?: Date;
 }
 
+export type WidgetStyle = "bell" | "banner" | "card";
+export type WidgetPosition = "bottom-right" | "bottom-left" | "top";
+
+export interface IProjectOptInWidget {
+  enabled: boolean;
+  style: WidgetStyle;
+  position: WidgetPosition;
+  promptText: string;
+  buttonText: string;
+  accentColor: string;
+  delaySeconds: number;
+}
+
 export interface IProject extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
@@ -37,6 +50,7 @@ export interface IProject extends Document {
     encryptedPrivateKey?: string;
   };
   onboarding?: IProjectOnboarding;
+  optInWidget?: IProjectOptInWidget;
   isSandbox: boolean;
   webhook?: {
     url?: string;
@@ -141,6 +155,39 @@ const projectSchema = new Schema<IProject>(
       },
       completedAt: {
         type: Date,
+      },
+    },
+    optInWidget: {
+      enabled: { type: Boolean, default: true },
+      style: {
+        type: String,
+        enum: ["bell", "banner", "card"],
+        default: "bell",
+      },
+      position: {
+        type: String,
+        enum: ["bottom-right", "bottom-left", "top"],
+        default: "bottom-right",
+      },
+      promptText: {
+        type: String,
+        default: "Get instant updates & alerts!",
+        maxlength: 120,
+      },
+      buttonText: {
+        type: String,
+        default: "Allow Notifications",
+        maxlength: 40,
+      },
+      accentColor: {
+        type: String,
+        default: "#4f46e5",
+      },
+      delaySeconds: {
+        type: Number,
+        default: 3,
+        min: 0,
+        max: 60,
       },
     },
     isSandbox: {

@@ -79,6 +79,54 @@ export default function CampaignDetailPage() {
   }, [projectId, campaignId]);
 
   useEffect(() => {
+    if (!campaign || (campaign.status !== "queued" && campaign.status !== "sending")) {
+      return;
+    }
+
+    const es = new EventSource(
+      `/api/projects/${projectId}/campaigns/${campaignId}/stream`
+    );
+    es.onmessage = (event) => {
+      try {
+        const update = JSON.parse(event.data) as {
+          status: string;
+          stats: CampaignDetail["stats"];
+          creditsCharged: number;
+          completedAt?: string;
+        };
+        setCampaign((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: update.status,
+                stats: update.stats,
+                creditsCharged: update.creditsCharged,
+                completedAt: update.completedAt,
+              }
+            : prev
+        );
+        if (
+          update.status === "completed" ||
+          update.status === "failed" ||
+          update.status === "cancelled"
+        ) {
+          es.close();
+          void loadCampaign();
+        }
+      } catch {
+        // ignore parse errors
+      }
+    };
+    es.onerror = () => {
+      es.close();
+    };
+
+    return () => {
+      es.close();
+    };
+  }, [campaign?.status, projectId, campaignId, loadCampaign]);
+
+  useEffect(() => {
     let active = true;
     Promise.all([
       fetch(`/api/projects/${projectId}/campaigns/${campaignId}`).then((r) =>
