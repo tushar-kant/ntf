@@ -78,6 +78,8 @@ export async function listSubscribersForProject(
       status: s.status,
       origin: s.origin,
       browser: s.browser || "Unknown",
+      timezone: s.timezone,
+      tags: s.tags ?? [],
       subscribedAt: s.subscribedAt.toISOString(),
       lastSeenAt: s.lastSeenAt?.toISOString(),
       unsubscribedAt: s.unsubscribedAt?.toISOString(),

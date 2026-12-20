@@ -4,7 +4,9 @@ import type { ProjectStatus, VerificationMethod, VerificationStatus } from "@/ty
 export type IntegrationFramework =
   | "nextjs"
   | "react"
+  | "vue"
   | "wordpress"
+  | "php"
   | "shopify"
   | "html"
   | "other";
@@ -132,7 +134,7 @@ const projectSchema = new Schema<IProject>(
     onboarding: {
       framework: {
         type: String,
-        enum: ["nextjs", "react", "wordpress", "shopify", "html", "other"],
+        enum: ["nextjs", "react", "vue", "wordpress", "php", "shopify", "html", "other"],
         default: "nextjs",
       },
       currentStep: {

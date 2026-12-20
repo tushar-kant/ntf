@@ -1,50 +1,38 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { CheckCircle2, Clock, Globe, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, Compass, Globe, Plus } from "lucide-react";
 import { OverviewAnalytics } from "@/components/dashboard/overview-analytics";
 import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ONBOARDING_STEPS } from "@/lib/onboarding";
 import { getDashboardInsights } from "@/services/analytics.service";
 import { getCurrentSession } from "@/services/auth.service";
 import { getOnboardingSummaryForUser } from "@/services/onboarding.service";
 
-async function OverviewMetrics() {
+async function DashboardOverviewContent() {
   await connection();
   const session = await getCurrentSession();
   if (!session) {
     return null;
   }
 
-  try {
-    const insights = await getDashboardInsights(session.userId);
-    return <OverviewAnalytics insights={insights} />;
-  } catch {
-    return (
-      <Card>
-        <CardContent className="py-6 text-sm text-red-700">
-          Could not load live dashboard analytics right now.
-        </CardContent>
-      </Card>
-    );
-  }
-}
+  const [insightsResult, summaryResult] = await Promise.allSettled([
+    getDashboardInsights(session.userId),
+    getOnboardingSummaryForUser(session.userId),
+  ]);
 
-async function OnboardingChecklistCard() {
-  await connection();
-  const session = await getCurrentSession();
-  if (!session) {
-    return null;
-  }
-
-  let summary = null;
-  try {
-    summary = await getOnboardingSummaryForUser(session.userId);
-  } catch {
-    summary = null;
-  }
+  const insights =
+    insightsResult.status === "fulfilled" ? insightsResult.value : null;
+  const summary =
+    summaryResult.status === "fulfilled" ? summaryResult.value : null;
 
   const completed = new Set(summary?.completedSteps ?? []);
   const completedCount = completed.size;
@@ -53,9 +41,16 @@ async function OnboardingChecklistCard() {
   const onboardingHref = summary?.primaryProjectId
     ? `/dashboard/onboarding?projectId=${summary.primaryProjectId}`
     : "/dashboard/onboarding";
+  const newCampaignHref = summary?.primaryProjectId
+    ? `/dashboard/websites/${summary.primaryProjectId}/campaigns/new`
+    : "/dashboard/onboarding";
 
-  return (
-    <Card>
+  const nextStepNumber =
+    ONBOARDING_STEPS.find((s) => !completed.has(s.step))?.step ?? 6;
+
+  const checklistCard = (
+    <Card className="overflow-hidden border-slate-200">
+      <div className="h-1 w-full bg-gradient-to-r from-indigo-600 via-violet-500 to-emerald-500" />
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -75,8 +70,8 @@ async function OnboardingChecklistCard() {
           </CardDescription>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">
+          <Clock className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
           <span>
             {summary && summary.estimatedMinutesRemaining > 0
               ? `~${summary.estimatedMinutesRemaining} min left`
@@ -87,51 +82,85 @@ async function OnboardingChecklistCard() {
       <CardContent className="space-y-4">
         <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className="h-full rounded-full bg-indigo-600 transition-all"
+            className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 transition-all"
             style={{ width: `${Math.max(pct, 5)}%` }}
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {ONBOARDING_STEPS.map((step) => {
             const done = completed.has(step.step);
+            const isNext = !summary?.isComplete && step.step === nextStepNumber;
+            const stepHref = summary?.primaryProjectId
+              ? `/dashboard/onboarding?projectId=${summary.primaryProjectId}&step=${step.step}`
+              : `/dashboard/onboarding?step=${step.step}`;
+
             return (
-              <div
+              <Link
                 key={step.step}
-                className={`flex items-start gap-2.5 rounded-lg border p-3 text-sm ${
-                  done
-                    ? "border-emerald-200 bg-emerald-50/60 text-emerald-950"
-                    : "border-slate-200 bg-slate-50 text-slate-700"
+                href={stepHref}
+                className={`group flex items-center justify-between gap-2.5 rounded-xl border p-3 text-sm transition-all hover:-translate-y-0.5 hover:shadow-xs ${
+                  isNext
+                    ? "border-indigo-300 bg-indigo-50/60 text-indigo-950 ring-1 ring-indigo-200"
+                    : done
+                      ? "border-emerald-200/80 bg-emerald-50/40 text-emerald-950"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                 }`}
               >
-                {done ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                ) : (
-                  <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-[10px] font-bold text-slate-600">
-                    {step.step}
-                  </span>
-                )}
-                <div>
-                  <p className="font-medium leading-tight">{step.title}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    ~{step.estimatedMinutes} min
-                  </p>
+                <div className="flex items-start gap-2.5">
+                  {done ? (
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    </span>
+                  ) : (
+                    <span
+                      className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                        isNext
+                          ? "bg-indigo-600 text-white"
+                          : "border border-slate-300 bg-slate-50 text-slate-600"
+                      }`}
+                    >
+                      {step.step}
+                    </span>
+                  )}
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <p className="font-semibold leading-tight">{step.title}</p>
+                      {isNext ? (
+                        <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                          Next
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {done ? "Completed" : `~${step.estimatedMinutes} min`}
+                    </p>
+                  </div>
                 </div>
-              </div>
+                <ArrowRight
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                    isNext ? "text-indigo-600" : "text-slate-300 group-hover:text-slate-500"
+                  }`}
+                />
+              </Link>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           <Link
-            href={onboardingHref}
+            href={
+              summary?.primaryProjectId
+                ? `/dashboard/onboarding?projectId=${summary.primaryProjectId}&step=${nextStepNumber}`
+                : onboardingHref
+            }
             className={buttonClassName({ variant: "primary", size: "md" })}
           >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <Compass className="h-4 w-4" aria-hidden="true" />
             {summary?.hasProject
               ? summary.isComplete
                 ? "Review Guided Setup"
-                : "Continue Onboarding"
+                : `Continue: Step ${nextStepNumber}`
               : "Start Guided Setup"}
           </Link>
           <Link
@@ -144,14 +173,15 @@ async function OnboardingChecklistCard() {
       </CardContent>
     </Card>
   );
-}
 
-export default function DashboardOverviewPage() {
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
+      {/* Header + 1-Click Quick Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Overview</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Overview
+          </h1>
           <p className="mt-1 text-sm text-slate-600">
             Track your subscribers, push delivery health, and recommended next actions.
           </p>
@@ -159,50 +189,73 @@ export default function DashboardOverviewPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/dashboard/onboarding"
+            href={onboardingHref}
             className={buttonClassName({ variant: "outline", size: "sm" })}
           >
-            <Sparkles className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-indigo-600" aria-hidden="true" />
             Guided Setup
           </Link>
           <Link
             href="/dashboard/websites"
+            className={buttonClassName({ variant: "outline", size: "sm" })}
+          >
+            <Globe className="h-4 w-4 text-slate-600" aria-hidden="true" />
+            Websites
+          </Link>
+          <Link
+            href={newCampaignHref}
             className={buttonClassName({ variant: "primary", size: "sm" })}
           >
-            <Globe className="h-4 w-4" aria-hidden="true" />
-            Websites
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {summary?.hasProject ? "New Campaign" : "Connect Site"}
           </Link>
         </div>
       </div>
 
-      {/* Zero-fake-data metric cards */}
+      {/* Adaptive Flow: First-time users see Setup Checklist first; active users see Analytics first */}
+      {!summary?.isComplete ? (
+        <>
+          {checklistCard}
+          {insights ? <OverviewAnalytics insights={insights} /> : null}
+        </>
+      ) : (
+        <>
+          {insights ? (
+            <OverviewAnalytics insights={insights} />
+          ) : (
+            <Card>
+              <CardContent className="py-6 text-sm text-red-700">
+                Could not load live dashboard analytics right now.
+              </CardContent>
+            </Card>
+          )}
+          {checklistCard}
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function DashboardOverviewPage() {
+  return (
+    <div className="mx-auto max-w-6xl">
       <Suspense
         fallback={
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((idx) => (
-              <Card key={idx}>
-                <CardContent className="py-6 text-sm text-slate-400">
-                  Loading...
-                </CardContent>
-              </Card>
-            ))}
+          <div className="space-y-6">
+            <div className="h-10 w-48 animate-pulse rounded-lg bg-slate-200" />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((idx) => (
+                <Card key={idx}>
+                  <CardContent className="py-8 text-sm text-slate-400">
+                    Loading...
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
         }
       >
-        <OverviewMetrics />
-      </Suspense>
-
-      {/* Persistent Guided Onboarding Checklist */}
-      <Suspense
-        fallback={
-          <Card>
-            <CardContent className="py-6 text-sm text-slate-400">
-              Loading onboarding checklist...
-            </CardContent>
-          </Card>
-        }
-      >
-        <OnboardingChecklistCard />
+        <DashboardOverviewContent />
       </Suspense>
     </div>
   );

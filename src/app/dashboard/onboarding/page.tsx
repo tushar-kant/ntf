@@ -12,13 +12,20 @@ import {
   CheckCircle2,
   Clock,
   Code2,
+  Compass,
   Copy,
+  Cpu,
+  Download,
+  FileCode2,
   Globe,
   HelpCircle,
+  Layers,
   Loader2,
   Rocket,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
+  Terminal,
   Wrench,
   XCircle,
 } from "lucide-react";
@@ -36,8 +43,10 @@ import {
   ONBOARDING_STEPS,
   TEST_PUSH_MAX_PER_PROJECT,
   getFrameworkInstructions,
+  getFrameworkLabel,
   parseWebsiteInput,
 } from "@/lib/onboarding";
+import { generateWordPressPluginPhp } from "@/lib/widget-helpers";
 import type { IntegrationFramework } from "@/models/Project";
 
 interface ProjectItem {
@@ -47,6 +56,7 @@ interface ProjectItem {
   publicProjectId: string;
   verificationStatus: string;
   verificationMethod: "dns" | "file";
+  framework?: IntegrationFramework;
   vapidPublicKey?: string;
 }
 
@@ -101,6 +111,7 @@ function OnboardingWizardInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialProjectId = searchParams.get("projectId") || undefined;
+  const requestedStepParam = Number(searchParams.get("step") || "0");
 
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
@@ -191,7 +202,14 @@ function OnboardingWizardInner() {
         setFramework(ob.framework || "nextjs");
         setCompletedSteps(ob.completedSteps || []);
         setTestUsed(ob.testNotificationsUsed || 0);
-        if (targetId && ob.currentStep > 1) {
+        if (
+          Number.isInteger(requestedStepParam) &&
+          requestedStepParam >= 1 &&
+          requestedStepParam <= 6 &&
+          (requestedStepParam === 1 || targetId)
+        ) {
+          setCurrentStep(requestedStepParam);
+        } else if (targetId && ob.currentStep > 1) {
           setCurrentStep(ob.currentStep);
         } else if (targetId) {
           setCurrentStep(2);
@@ -552,118 +570,184 @@ function OnboardingWizardInner() {
     );
   }
 
+const STEP_ICONS = [Globe, Layers, Terminal, ShieldCheck, BellRing, Rocket] as const;
+
+const FRAMEWORK_META: Record<
+  IntegrationFramework,
+  { icon: typeof Globe; color: string }
+> = {
+  wordpress: { icon: FileCode2, color: "bg-blue-50 text-blue-600" },
+  nextjs: { icon: Layers, color: "bg-slate-900 text-white" },
+  react: { icon: Code2, color: "bg-sky-50 text-sky-600" },
+  vue: { icon: Cpu, color: "bg-emerald-50 text-emerald-600" },
+  php: { icon: FileCode2, color: "bg-indigo-50 text-indigo-600" },
+  shopify: { icon: ShoppingBag, color: "bg-emerald-50 text-emerald-700" },
+  html: { icon: Globe, color: "bg-amber-50 text-amber-600" },
+  other: { icon: Cpu, color: "bg-violet-50 text-violet-600" },
+};
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      {/* Header Banner */}
-      <div className="rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-slate-50 p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-6xl space-y-6">
+      {/* Clean Top Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-200">
+            <Compass className="h-6 w-6" strokeWidth={2.2} />
+          </span>
           <div>
-            <Badge variant="default" className="mb-2">
-              <Sparkles className="h-3.5 w-3.5" />
-              Guided Onboarding
-            </Badge>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Welcome to NotifyBuff
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                Guided Setup
+              </h1>
+              <Badge variant="default">{progressPct}% complete</Badge>
+            </div>
             <p className="mt-1 text-sm text-slate-600">
-              Let&apos;s connect your first website. Get your first web push notification
-              working in a few minutes.
+              Connect your website, enable your opt-in bell, and send a free test push in minutes.
             </p>
           </div>
-
-          <div className="flex flex-col items-start gap-1 sm:items-end">
-            <span className="text-sm font-semibold text-indigo-700">
-              {completedSteps.length} of {ONBOARDING_STEPS.length} steps complete ({progressPct}%)
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-              <Clock className="h-3.5 w-3.5" />
-              {remainingMinutes > 0
-                ? `~${remainingMinutes} min remaining`
-                : "Setup complete!"}
-            </span>
-          </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-300"
-            style={{ width: `${Math.max(progressPct, 6)}%` }}
-          />
-        </div>
-
-        {/* Step pills */}
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-6">
-          {ONBOARDING_STEPS.map((s) => {
-            const isDone = completedSteps.includes(s.step);
-            const isCurrent = currentStep === s.step;
-            const disabled = s.step > 1 && !activeProject;
-            return (
-              <button
-                key={s.step}
-                type="button"
-                disabled={disabled}
-                onClick={() => goToStep(s.step)}
-                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors ${
-                  isCurrent
-                    ? "border-indigo-600 bg-indigo-600 text-white"
-                    : isDone
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                      : disabled
-                        ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                {isDone && !isCurrent ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                ) : (
-                  <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-black/10 text-[10px] font-bold">
-                    {s.step}
-                  </span>
-                )}
-                <span className="truncate">{s.shortTitle}</span>
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-600">
+          <Clock className="h-4 w-4 text-indigo-600" />
+          <span>
+            {remainingMinutes > 0
+              ? `~${remainingMinutes} min remaining`
+              : "Setup complete!"}
+          </span>
         </div>
       </div>
 
       {/* Feedback alerts */}
       {stepError ? (
-        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
           <span>{stepError}</span>
         </div>
       ) : null}
       {stepMessage ? (
-        <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
           <span>{stepMessage}</span>
         </div>
       ) : null}
 
-      {/* Active Step Card */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <CardTitle>
-                Step {currentMeta.step}: {currentMeta.title}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Vertical Stepper Rail */}
+        <aside className="lg:col-span-4">
+          <Card className="sticky top-20">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold text-slate-900">
+                Setup Checklist ({completedSteps.length}/{ONBOARDING_STEPS.length})
               </CardTitle>
-              <CardDescription className="mt-1">
-                {currentMeta.description}
-              </CardDescription>
-            </div>
-            {activeProject ? (
-              <Badge variant="neutral">
-                <Globe className="h-3.5 w-3.5" />
-                {activeProject.domain}
-              </Badge>
-            ) : null}
-          </div>
-        </CardHeader>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                  style={{ width: `${Math.max(progressPct, 6)}%` }}
+                />
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              {ONBOARDING_STEPS.map((s, idx) => {
+                const isDone = completedSteps.includes(s.step);
+                const isCurrent = currentStep === s.step;
+                const disabled = s.step > 1 && !activeProject;
+                const StepIcon = STEP_ICONS[idx] ?? Globe;
 
-        <CardContent className="space-y-5">
+                return (
+                  <button
+                    key={s.step}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => goToStep(s.step)}
+                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                      isCurrent
+                        ? "border-indigo-600 bg-indigo-50/70 shadow-xs"
+                        : isDone
+                          ? "border-emerald-200/80 bg-emerald-50/40 hover:bg-emerald-50"
+                          : disabled
+                            ? "cursor-not-allowed border-transparent bg-slate-50/60 opacity-55"
+                            : "border-transparent hover:bg-slate-50"
+                    }`}
+                  >
+                    <span
+                      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                        isCurrent
+                          ? "bg-indigo-600 text-white"
+                          : isDone
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {isDone && !isCurrent ? (
+                        <CheckCircle2 className="h-4 w-4" />
+                      ) : (
+                        <StepIcon className="h-4 w-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`truncate text-xs font-semibold ${
+                          isCurrent
+                            ? "text-indigo-950"
+                            : isDone
+                              ? "text-emerald-950"
+                              : "text-slate-700"
+                        }`}
+                      >
+                        {s.step}. {s.title}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        ~{s.estimatedMinutes} min
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </aside>
+
+        {/* Right Active Step Workspace */}
+        <div className="lg:col-span-8">
+          <Card>
+            <CardHeader className="border-b border-slate-100 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    {(() => {
+                      const ActiveIcon = STEP_ICONS[currentStep - 1] ?? Globe;
+                      return <ActiveIcon className="h-5 w-5" />;
+                    })()}
+                  </span>
+                  <div>
+                    <CardTitle className="text-lg">
+                      Step {currentMeta.step}: {currentMeta.title}
+                    </CardTitle>
+                    <CardDescription className="mt-0.5">
+                      {currentMeta.description}
+                    </CardDescription>
+                  </div>
+                </div>
+                {activeProject ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="neutral">
+                      <Globe className="h-3.5 w-3.5" />
+                      {activeProject.domain}
+                    </Badge>
+                    <Badge variant="default">{getFrameworkLabel(framework)}</Badge>
+                    <Link
+                      href={`/dashboard/websites/${activeProject.id}/setup`}
+                      className={buttonClassName({ variant: "outline", size: "sm" })}
+                    >
+                      <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                      Website Setup
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
+            </CardHeader>
+
+            <CardContent className="space-y-5 pt-5">
           {/* STEP 1: Add your website */}
           {currentStep === 1 && (
             <div className="space-y-5">
@@ -679,12 +763,13 @@ function OnboardingWizardInner() {
                         type="button"
                         onClick={() => {
                           setSelectedProjectId(proj.id);
+                          setFramework(proj.framework || "nextjs");
                           setWelcomeUrl(
                             proj.domain.startsWith("localhost")
                               ? `http://${proj.domain}`
                               : `https://${proj.domain}`
                           );
-                          goToStep(2);
+                          goToStep(proj.framework ? 3 : 2);
                         }}
                         className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
                           selectedProjectId === proj.id
@@ -760,25 +845,34 @@ function OnboardingWizardInner() {
           {/* STEP 2: Choose integration method */}
           {currentStep === 2 && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {INTEGRATION_FRAMEWORKS.map((fw) => {
                   const selected = framework === fw.id;
+                  const meta = FRAMEWORK_META[fw.id];
+                  const FwIcon = meta.icon;
                   return (
                     <button
                       key={fw.id}
                       type="button"
                       onClick={() => void handleSelectFramework(fw.id)}
-                      className={`rounded-xl border p-4 text-left transition ${
+                      className={`flex items-start gap-3.5 rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5 ${
                         selected
                           ? "border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600"
-                          : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                          : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-900">{fw.name}</span>
-                        <Badge variant={selected ? "default" : "neutral"}>{fw.badge}</Badge>
+                      <span
+                        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.color}`}
+                      >
+                        <FwIcon className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-900">{fw.name}</span>
+                          <Badge variant={selected ? "default" : "neutral"}>{fw.badge}</Badge>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600">{fw.summary}</p>
                       </div>
-                      <p className="mt-1.5 text-xs text-slate-600">{fw.summary}</p>
                     </button>
                   );
                 })}
@@ -789,22 +883,58 @@ function OnboardingWizardInner() {
           {/* STEP 3: Install NotifyBuff */}
           {currentStep === 3 && (
             <div className="space-y-5">
-              {instructions.installCommand && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-700">
-                      {instructions.installCommandLabel}
-                    </span>
-                    <CopyButton text={instructions.installCommand} />
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-700">
+                    {instructions.installCommandLabel ||
+                      "1. Download & place notifybuff-sw.js at your site root"}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href="/notifybuff-sw.js"
+                      download="notifybuff-sw.js"
+                      className={buttonClassName({ variant: "outline", size: "sm" })}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download notifybuff-sw.js
+                    </a>
+                    {framework === "wordpress" && activeProject ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const php = generateWordPressPluginPhp(
+                            appOrigin,
+                            activeProject.publicProjectId
+                          );
+                          const blob = new Blob([php], { type: "application/x-php" });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = "notifybuff-web-push.php";
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Download WP Plugin (.php)
+                      </Button>
+                    ) : null}
+                    {instructions.installCommand ? (
+                      <CopyButton text={instructions.installCommand} />
+                    ) : null}
                   </div>
+                </div>
+                {instructions.installCommand ? (
                   <pre className="mt-2 overflow-x-auto rounded bg-slate-900 p-3 text-xs text-slate-100">
                     <code>{instructions.installCommand}</code>
                   </pre>
-                  <p className="mt-1.5 text-xs text-slate-500">
-                    {instructions.swPathNote}
-                  </p>
-                </div>
-              )}
+                ) : null}
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {instructions.swPathNote}
+                </p>
+              </div>
 
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-center justify-between gap-2">
@@ -927,10 +1057,54 @@ function OnboardingWizardInner() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-                  <HelpCircle className="mx-auto mb-2 h-6 w-6 text-slate-400" />
-                  Click <strong>Run Automatic Setup Checker</strong> to inspect HTTPS,
-                  VAPID keys, domain verification, service worker, and SDK loading.
+                <div className="space-y-2.5">
+                  <p className="text-xs font-medium text-slate-500">
+                    Here is what the automatic checker will verify on{" "}
+                    <span className="font-semibold text-slate-700">
+                      {activeProject?.domain || "your website"}
+                    </span>
+                    :
+                  </p>
+                  {[
+                    {
+                      title: "1. HTTPS & Domain Reachability",
+                      desc: "Confirms your site is reachable over HTTPS (localhost is allowed in dev).",
+                    },
+                    {
+                      title: "2. VAPID Security Keys",
+                      desc: "Verifies your website's encrypted Web Push key pair is active.",
+                    },
+                    {
+                      title: "3. Domain Ownership Verification",
+                      desc:
+                        activeProject?.verificationStatus === "verified"
+                          ? "Already verified! You are cleared to send live campaigns."
+                          : "Checks DNS TXT or .well-known file (localhost verifies in 1 click).",
+                    },
+                    {
+                      title: "4. Service Worker (/notifybuff-sw.js)",
+                      desc: "Confirms notifybuff-sw.js is accessible at your site root.",
+                    },
+                    {
+                      title: "5. NotifyBuff SDK Script",
+                      desc: `Checks that sdk.js with ${activeProject?.publicProjectId || "your Project ID"} is embedded.`,
+                    },
+                  ].map((preview) => (
+                    <div
+                      key={preview.title}
+                      className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                    >
+                      <div>
+                        <p className="text-xs font-semibold text-slate-900">
+                          {preview.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-600">
+                          {preview.desc}
+                        </p>
+                      </div>
+                      <Badge variant="neutral">Ready</Badge>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -1126,6 +1300,8 @@ function OnboardingWizardInner() {
           </div>
         </CardContent>
       </Card>
+        </div>
+      </div>
     </div>
   );
 }

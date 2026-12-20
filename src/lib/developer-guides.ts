@@ -1,5 +1,5 @@
 export interface FrameworkSdkGuide {
-  id: "nextjs" | "react" | "vue" | "wordpress" | "vanilla";
+  id: "nextjs" | "react" | "vue" | "wordpress" | "php" | "vanilla";
   name: string;
   language: string;
   description: string;
@@ -106,6 +106,25 @@ async function handleSubscribe() {
 add_action("wp_footer", function () {
   echo '<script src="${base}/sdk.js" data-project-id="${publicProjectId}" defer></script>';
 });`,
+    },
+    {
+      id: "php",
+      name: "PHP / Laravel",
+      language: "php",
+      description: "Place notifybuff-sw.js in public/ and include sdk.js in your Blade or PHP footer.",
+      code: `<!-- resources/views/layouts/app.blade.php (or footer.php) -->
+<script
+  src="${base}/sdk.js"
+  data-project-id="${publicProjectId}"
+  defer
+></script>
+
+<?php
+// Verify NotifyBuff webhook signature in PHP:
+$sig = $_SERVER['HTTP_X_NOTIFYBUFF_SIGNATURE'] ?? '';
+$raw = file_get_contents('php://input');
+$expected = hash_hmac('sha256', $raw, getenv('NOTIFYBUFF_WEBHOOK_SECRET'));
+if (!hash_equals($expected, $sig)) { http_response_code(401); exit; }`,
     },
     {
       id: "vanilla",

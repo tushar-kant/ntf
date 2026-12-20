@@ -6,7 +6,7 @@ import { updateProjectOnboarding } from "@/services/onboarding.service";
 
 const onboardingUpdateSchema = z.object({
   framework: z
-    .enum(["nextjs", "react", "wordpress", "shopify", "html", "other"])
+    .enum(["nextjs", "react", "vue", "wordpress", "php", "shopify", "html", "other"])
     .optional(),
   currentStep: z.number().int().min(1).max(6).optional(),
   markStepComplete: z.number().int().min(1).max(6).optional(),

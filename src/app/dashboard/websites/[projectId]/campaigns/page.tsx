@@ -124,6 +124,17 @@ export default function ProjectCampaignsPage() {
               <p className="mt-1 text-xs text-slate-500">
                 Compose your first push notification to reach active subscribers.
               </p>
+              <Link
+                href={`/dashboard/websites/${projectId}/campaigns/new`}
+                className={buttonClassName({
+                  variant: "primary",
+                  size: "sm",
+                  className: "mt-4",
+                })}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Create First Campaign
+              </Link>
             </div>
           ) : (
             <div className="divide-y divide-slate-200">

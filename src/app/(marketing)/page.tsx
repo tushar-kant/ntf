@@ -4,264 +4,295 @@ import {
   BarChart3,
   BellRing,
   CheckCircle2,
+  Clock,
   Code2,
-  Coins,
   Globe,
-  Lock,
-  Monitor,
-  Send,
+  MousePointerClick,
   ShieldCheck,
-  Smartphone,
+  Sparkles,
+  Wallet,
+  Zap,
 } from "lucide-react";
+import { HeroMobilePreview } from "@/components/marketing/hero-mobile-preview";
+import { TechStackStepper } from "@/components/marketing/tech-stack-stepper";
+import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
-const workflowSteps = [
+const easyFlowSteps = [
   {
     step: "01",
-    title: "Verify your domain",
+    time: "~30 sec",
+    title: "Connect your website",
     description:
-      "Confirm ownership with a DNS TXT record or verification file. Each project gets its own encrypted VAPID key pair.",
+      "Enter your site URL—NotifyBuff auto-detects HTTPS and creates encrypted VAPID keys automatically.",
     icon: Globe,
+    color: "bg-indigo-50 text-indigo-600",
   },
   {
     step: "02",
-    title: "Drop in the SDK",
+    time: "~1 min",
+    title: "1-Click Install (No Code)",
     description:
-      "Serve notifybuff-sw.js from your origin and trigger NotifyBuff.subscribe() from your own opt-in button.",
+      "Download our 1-file WordPress plugin or paste 1 script tag. Enable the floating bell or banner prompt with zero JavaScript.",
     icon: Code2,
+    color: "bg-emerald-50 text-emerald-600",
   },
   {
     step: "03",
-    title: "Send & measure",
+    time: "Instant",
+    title: "Send, automate & track",
     description:
-      "Queue campaigns with live preview, automatic 404/410 cleanup, click tracking, and accepted-delivery billing.",
-    icon: Send,
+      "Preview on desktop & mobile, launch or schedule campaigns, and auto-trigger welcome pushes.",
+    icon: Zap,
+    color: "bg-violet-50 text-violet-600",
   },
 ];
 
-const capabilities = [
+const userBenefits = [
   {
-    title: "Universal Credit Wallet",
+    title: "1-Click Opt-In (No Email Form)",
     description:
-      "500 free credits renewed every month on the 1st, plus non-expiring INR credit packs starting at ₹49.",
-    icon: Coins,
+      "Visitors subscribe in a single browser tap—no typing email addresses or double opt-in friction.",
+    icon: MousePointerClick,
+    color: "bg-indigo-50 text-indigo-600",
   },
   {
-    title: "Strict Tenant Isolation",
+    title: "Bring Visitors Back Instantly",
     description:
-      "Every website project, subscriber list, and campaign is scoped server-side with hashed secrets and encrypted VAPID keys.",
-    icon: Lock,
+      "Deliver time-sensitive offers, restock alerts, and new posts directly to desktop and mobile browsers.",
+    icon: BellRing,
+    color: "bg-emerald-50 text-emerald-600",
   },
   {
-    title: "Truthful Delivery Analytics",
+    title: "Honest Delivery & Click Analytics",
     description:
-      "Track targeted, attempted, accepted, expired, and click-through metrics backed directly by database records.",
+      "See real accepted deliveries, clicks, browser/device breakdown, and plain-English failure explanations.",
     icon: BarChart3,
+    color: "bg-violet-50 text-violet-600",
   },
   {
-    title: "Explicit Opt-In & Anti-Abuse",
+    title: "Zero-Waste Billing & Auto Refunds",
     description:
-      "Built for permission-first Web Push with rate limits, instant unsubscribe, and abuse reporting.",
+      "Pay only 1 credit per accepted push. Expired 404/410 subscriptions and failed sends are refunded automatically.",
     icon: ShieldCheck,
+    color: "bg-amber-50 text-amber-600",
   },
-];
-
-const channelPills = [
-  { label: "Web Push", bg: "bg-indigo-600 text-white", icon: BellRing },
-  { label: "Desktop Browsers", bg: "bg-sky-500 text-white", icon: Monitor },
-  { label: "Mobile Web", bg: "bg-emerald-500 text-white", icon: Smartphone },
-  { label: "Verified Domains", bg: "bg-slate-800 text-white", icon: Globe },
-  { label: "Browser SDK", bg: "bg-violet-600 text-white", icon: Code2 },
 ];
 
 export default function HomePage() {
   return (
     <div className="bg-white">
-      {/* Split Hero (Light Theme) */}
-      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 pt-16 pb-10 sm:px-6 sm:pt-24 lg:px-8">
-          <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
-            {/* Left: Large Headline + Inline Web Push Channel Icons */}
+      {/* Modern Animated Hero + Mobile Push Preview */}
+      <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-indigo-50/60 via-white to-white">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            {/* Left Copy */}
             <div className="lg:col-span-7">
-              <h1 className="text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
-                Send real-time web push updates to your visitors{" "}
-                <span className="mt-2 inline-flex flex-wrap items-center gap-1.5 align-middle">
-                  {channelPills.map((ch) => {
-                    const Icon = ch.icon;
-                    return (
-                      <span
-                        key={ch.label}
-                        title={ch.label}
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white shadow-sm ${ch.bg}`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                    );
-                  })}
-                </span>
-              </h1>
-            </div>
+              <Badge variant="default" className="mb-4">
+                <Sparkles className="h-3.5 w-3.5" />
+                500 Free Credits Every Month • Setup in Under 3 Minutes
+              </Badge>
 
-            {/* Right: Concise Description + Dual CTAs */}
-            <div className="lg:col-span-5 lg:pb-1">
-              <p className="text-base leading-relaxed text-slate-600 sm:text-lg">
-                Verify your domain, add our lightweight SDK and service worker, and
-                deliver browser push notifications from one credit wallet.
+              <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-[52px] lg:leading-[1.08]">
+                Turn one-time visitors into{" "}
+                <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+                  repeat customers
+                </span>{" "}
+                with Web Push.
+              </h1>
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+                Connect your website in minutes, collect subscribers with a no-code
+                notification bell, and pay only for accepted deliveries—starting at{" "}
+                <strong className="text-slate-900">₹0/month</strong>.
               </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
                   href="/register"
-                  className={buttonClassName({ variant: "secondary", size: "lg" })}
+                  className={buttonClassName({ variant: "primary", size: "lg" })}
                 >
-                  Get Started
+                  Start Free (500 Credits/Mo)
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href="/docs"
+                  href="/pricing"
                   className={buttonClassName({ variant: "outline", size: "lg" })}
                 >
-                  Visit Docs
+                  <Wallet className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                  View Pricing &amp; Packs
                 </Link>
               </div>
-            </div>
-          </div>
 
-          {/* Light-Theme Globe & Delivery Arc Visual */}
-          <div className="relative mt-14 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50 to-white px-4 pt-10 pb-8 sm:px-10">
-            {/* Floating Left Payload Card */}
-            <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center justify-between gap-6 sm:flex-row">
-              <div className="w-full max-w-xs rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
-                    WEBSITE · VERIFIED
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-400">
-                    nb_5bdf6de8
-                  </span>
-                </div>
-                <p className="mt-2.5 text-sm font-semibold text-slate-900">
-                  New update is live
-                </p>
-                <p className="mt-1 font-mono text-xs text-slate-500">
-                  NotifyBuff.subscribe() → VAPID
-                </p>
-              </div>
-
-              {/* Center Delivery Arc */}
-              <div className="hidden flex-1 items-center justify-center sm:flex">
-                <svg
-                  viewBox="0 0 260 80"
-                  className="h-16 w-full max-w-[260px]"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id="nbArc" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#6366f1" />
-                      <stop offset="100%" stopColor="#2563eb" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 10 65 Q 130 -10 250 65"
-                    fill="none"
-                    stroke="url(#nbArc)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="10" cy="65" r="4" fill="#6366f1" />
-                  <circle cx="250" cy="65" r="4" fill="#2563eb" />
-                </svg>
-              </div>
-
-              {/* Floating Right Delivery Card */}
-              <div className="w-full max-w-xs rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                    SUBSCRIBER · ACCEPTED
-                  </span>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                </div>
-                <p className="mt-2.5 text-sm font-semibold text-slate-900">
-                  HTTP 201 · 1 credit
-                </p>
-                <p className="mt-1 font-mono text-xs text-slate-500">
-                  Click tracked → destination opened
-                </p>
+              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  No credit card required
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  1-Click WordPress &amp; Next.js ready
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  Packs from ₹49 (never expire)
+                </span>
               </div>
             </div>
 
-            {/* Subtle Dotted Globe Horizon */}
-            <div className="pointer-events-none mt-6 flex justify-center" aria-hidden="true">
-              <div className="h-24 w-full max-w-2xl rounded-t-full border-t border-slate-200/80 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:14px_14px] opacity-60" />
+            {/* Right: Animated Mobile Phone Mockup */}
+            <div className="lg:col-span-5">
+              <HeroMobilePreview />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3-Step Workflow */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            From domain setup to live push in minutes
-          </h2>
-          <p className="mt-2.5 text-base text-slate-600">
-            Standard Web Push architecture with zero hidden scripts or dark patterns.
-          </p>
-        </div>
-
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {workflowSteps.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Card key={item.step} className="border-slate-200 bg-white">
-                <CardHeader>
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-slate-400">
-                      {item.step}
-                    </span>
-                  </div>
-                  <CardTitle>{item.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="leading-relaxed">
-                    {item.description}
-                  </CardDescription>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Core Capabilities */}
-      <section id="features" className="border-t border-slate-200 bg-slate-50/50">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Built for reliability and transparent billing
+      {/* Easy 3-Step Flow */}
+      <section className="border-b border-slate-200 bg-white py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <Badge variant="neutral" className="mb-3">
+              <Clock className="h-3.5 w-3.5 text-indigo-600" />
+              Easy Flow to Connect &amp; Run
+            </Badge>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900">
+              Go live in 3 simple steps
             </h2>
+            <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              Built for beginners and developers alike—our Guided Setup checks your
+              domain, service worker, and test push automatically.
+            </p>
+          </div>
+
+          <div className="relative mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {/* Desktop connecting flow line behind cards */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-11 right-16 left-16 hidden border-t-2 border-dashed border-indigo-200 md:block"
+            />
+
+            {easyFlowSteps.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.step} className="relative">
+                  <Card className="relative z-10 h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-md">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${item.color}`}
+                        >
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <Badge variant="neutral">{item.time}</Badge>
+                      </div>
+                      <CardTitle className="mt-3 text-lg">
+                        {item.step}. {item.title}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <CardDescription className="text-sm leading-relaxed text-slate-600">
+                        {item.description}
+                      </CardDescription>
+                    </CardContent>
+                  </Card>
+
+                  {/* Arrow connector pill between cards on desktop */}
+                  {idx < easyFlowSteps.length - 1 ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-8 -right-5 z-20 hidden h-8 w-8 items-center justify-center rounded-full border border-indigo-200 bg-white text-indigo-600 shadow-sm md:inline-flex"
+                    >
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Visual End-to-End Push Flow Graphic */}
+          <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 sm:p-6">
+            <p className="mb-4 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
+              How Every Notification Flows End-to-End
+            </p>
+            <div className="flex flex-col items-center justify-between gap-3 md:flex-row">
+              {[
+                { label: "Visitor Lands", sub: "Your Website", icon: Globe, bg: "bg-white border-slate-200 text-slate-700" },
+                { label: "1-Click Opt-In", sub: "No-Code Bell", icon: BellRing, bg: "bg-indigo-50 border-indigo-200 text-indigo-700" },
+                { label: "Studio / Auto", sub: "Target & Schedule", icon: Zap, bg: "bg-violet-50 border-violet-200 text-violet-700" },
+                { label: "Push Accepted", sub: "1 Credit Charged", icon: CheckCircle2, bg: "bg-emerald-50 border-emerald-200 text-emerald-700" },
+                { label: "Click Tracked", sub: "Live CTR & ROI", icon: MousePointerClick, bg: "bg-amber-50 border-amber-200 text-amber-700" },
+              ].map((node, idx, arr) => {
+                const NodeIcon = node.icon;
+                return (
+                  <div key={node.label} className="flex items-center gap-3">
+                    <div
+                      className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 shadow-2xs ${node.bg}`}
+                    >
+                      <NodeIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <div>
+                        <p className="text-xs font-bold leading-tight">{node.label}</p>
+                        <p className="text-[10px] opacity-80">{node.sub}</p>
+                      </div>
+                    </div>
+                    {idx < arr.length - 1 ? (
+                      <ArrowRight
+                        className="hidden h-4 w-4 shrink-0 text-indigo-400 md:block"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          {/* Supported Tech Stacks — Interactive Step-by-Step Flow */}
+          <TechStackStepper />
+        </div>
+      </section>
+
+      {/* How It Helps Users */}
+      <section className="border-b border-slate-200 bg-slate-50/70 py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900">
+              Why websites switch to NotifyBuff
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              Higher opt-in rates than email forms, faster delivery, and honest
+              reporting without bloated scripts.
+            </p>
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {capabilities.map((cap) => {
-              const Icon = cap.icon;
+            {userBenefits.map((b) => {
+              const Icon = b.icon;
               return (
-                <Card key={cap.title} className="border-slate-200 bg-white">
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <CardTitle>{cap.title}</CardTitle>
+                <Card
+                  key={b.title}
+                  className="transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <CardHeader className="flex flex-row items-start gap-4">
+                    <span
+                      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${b.color}`}
+                    >
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <CardTitle className="text-base">{b.title}</CardTitle>
+                      <CardDescription className="mt-1 text-sm text-slate-600">
+                        {b.description}
+                      </CardDescription>
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <CardDescription className="leading-relaxed">
-                      {cap.description}
-                    </CardDescription>
-                  </CardContent>
                 </Card>
               );
             })}
@@ -269,31 +300,59 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Bottom CTA */}
-      <section className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-14 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              Ready to connect your website?
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Start with 500 free credits renewed every month. Top up anytime from ₹49.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/pricing"
-              className={buttonClassName({ variant: "outline", size: "lg" })}
-            >
-              View credit packs
-            </Link>
-            <Link
-              href="/register"
-              className={buttonClassName({ variant: "primary", size: "lg" })}
-            >
-              Create free account
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+      {/* Price-Effective Credit Model */}
+      <section className="py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 p-8 text-white shadow-xl sm:p-12">
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <Badge variant="default" className="mb-3 bg-indigo-500/20 text-indigo-200 border-indigo-400/30">
+                  <Wallet className="h-3.5 w-3.5" />
+                  Price-Effective Pay-As-You-Go
+                </Badge>
+                <h2 className="text-3xl font-bold tracking-tight text-white">
+                  Stop paying ₹2,000+/month for unused subscriber seats.
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+                  Start free with <strong>500 monthly credits</strong>. Need more?
+                  Top up non-expiring INR packs starting at{" "}
+                  <strong>₹49 for 450 credits</strong>—and never get charged for
+                  expired or failed deliveries.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link
+                    href="/register"
+                    className={buttonClassName({ variant: "primary", size: "lg" })}
+                  >
+                    Claim 500 Free Credits
+                  </Link>
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    See All Credit Packs
+                  </Link>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 lg:col-span-5">
+                {[
+                  { label: "Free Monthly", val: "500 Credits", sub: "Renews 1st UTC" },
+                  { label: "Starter Pack", val: "₹49", sub: "450 credits • No expiry" },
+                  { label: "Creator Pack", val: "₹249", sub: "2,600 credits • Popular" },
+                  { label: "Failed / 410", val: "₹0", sub: "Auto-refunded 100%" },
+                ].map((box) => (
+                  <div
+                    key={box.label}
+                    className="rounded-xl border border-white/10 bg-white/5 p-4"
+                  >
+                    <p className="text-xs font-medium text-indigo-300">{box.label}</p>
+                    <p className="mt-1 text-xl font-extrabold text-white">{box.val}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">{box.sub}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>

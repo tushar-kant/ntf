@@ -38,3 +38,21 @@ body {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+@keyframes nb-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes nb-push-in {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-nb-float {
+  animation: nb-float 5s ease-in-out infinite;
+}
+
+.animate-nb-push-in {
+  animation: nb-push-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

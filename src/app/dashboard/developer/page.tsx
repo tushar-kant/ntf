@@ -1,20 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Activity,
   BookOpen,
   Check,
+  CheckCircle2,
   Code2,
+  Compass,
   Copy,
+  Download,
   FlaskConical,
+  Globe,
   Play,
   Search,
   Terminal,
   Webhook,
+  Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -32,6 +38,7 @@ interface ProjectItem {
   name: string;
   domain: string;
   publicProjectId: string;
+  framework?: string;
   isSandbox?: boolean;
 }
 
@@ -78,7 +85,7 @@ export default function DeveloperHubPage() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [selectedFw, setSelectedFw] = useState<
-    "nextjs" | "react" | "vue" | "wordpress" | "vanilla"
+    "nextjs" | "react" | "vue" | "wordpress" | "php" | "vanilla"
   >("nextjs");
 
   // Playground state
@@ -164,6 +171,14 @@ export default function DeveloperHubPage() {
 
   useEffect(() => {
     if (!activeProject) return;
+    if (activeProject.framework) {
+      const fw = activeProject.framework;
+      if (fw === "nextjs" || fw === "react" || fw === "vue" || fw === "wordpress" || fw === "php") {
+        setSelectedFw(fw);
+      } else {
+        setSelectedFw("vanilla");
+      }
+    }
     fetch(`/api/projects/${activeProject.id}/webhook`)
       .then((r) => r.json())
       .then(
@@ -397,19 +412,49 @@ export default function DeveloperHubPage() {
       </div>
 
       {sandboxNotice && (
-        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
           {sandboxNotice}
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      {/* Active Project Quick Strip */}
+      {activeProject && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Globe className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-slate-900">
+                  {activeProject.name}
+                </span>
+                <Badge variant={activeProject.isSandbox ? "default" : "neutral"}>
+                  {activeProject.isSandbox ? "Sandbox (Test Only)" : "Production"}
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500">{activeProject.domain}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500">Project ID:</span>
+            <code className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-800">
+              {activeProject.publicProjectId}
+            </code>
+            <CopyCodeBtn text={activeProject.publicProjectId} />
+          </div>
+        </div>
+      )}
+
+      {/* Segmented Tabs */}
+      <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
         {[
-          { id: "sdks", label: "Framework SDKs & Types", icon: Code2 },
-          { id: "playground", label: "API Playground", icon: Terminal },
+          { id: "sdks", label: "SDK & Setup", icon: Code2 },
+          { id: "recipes", label: "Recipes", icon: BookOpen },
           { id: "webhooks", label: "Webhooks", icon: Webhook },
-          { id: "logs", label: "API Logs & Diagnostics", icon: Activity },
-          { id: "recipes", label: "Integration Recipes", icon: BookOpen },
+          { id: "playground", label: "API Playground", icon: Terminal },
+          { id: "logs", label: "Logs & Errors", icon: Activity },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -418,10 +463,10 @@ export default function DeveloperHubPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as DevTab)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
                 active
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -431,38 +476,54 @@ export default function DeveloperHubPage() {
         })}
       </div>
 
-      {/* TAB 1: Framework SDKs & TypeScript Definitions */}
+      {/* TAB 1: Framework SDKs & Step-by-Step Guide */}
       {tab === "sdks" && (
         <div className="space-y-6">
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <CardTitle>Framework-Specific SDKs</CardTitle>
+                  <CardTitle>3-Step Integration Guide</CardTitle>
                   <CardDescription>
-                    Copy-ready examples for Next.js, React, Vue, WordPress, and Vanilla JS.
+                    Pick your tech stack and follow these 3 steps to connect{" "}
+                    <span className="font-medium text-slate-900">
+                      {activeProject?.name || "your website"}
+                    </span>
+                    .
                   </CardDescription>
                 </div>
-                <a
-                  href="/notifybuff.d.ts"
-                  download
-                  className="text-xs font-semibold text-indigo-700 hover:underline"
-                >
-                  Download notifybuff.d.ts (TypeScript)
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="/notifybuff-sw.js"
+                    download="notifybuff-sw.js"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    notifybuff-sw.js
+                  </a>
+                  <a
+                    href="/notifybuff.d.ts"
+                    download
+                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    notifybuff.d.ts (Types)
+                  </a>
+                </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-5">
+              {/* Stack Selector */}
               <div className="flex flex-wrap gap-2">
                 {sdkGuides.map((fw) => (
                   <button
                     key={fw.id}
                     type="button"
                     onClick={() => setSelectedFw(fw.id)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                       selectedFw === fw.id
-                        ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                        ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     {fw.name}
@@ -470,15 +531,132 @@ export default function DeveloperHubPage() {
                 ))}
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs text-slate-600">{activeSdk.description}</p>
+              {/* Step 1: Service Worker */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
+                      1
+                    </span>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {selectedFw === "wordpress"
+                        ? "Install the 1-file WordPress plugin (or place notifybuff-sw.js at root)"
+                        : "Place notifybuff-sw.js at your website root"}
+                    </p>
+                  </div>
+                  <a
+                    href="/notifybuff-sw.js"
+                    download="notifybuff-sw.js"
+                    className={buttonClassName({ variant: "outline", size: "sm" })}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download SW
+                  </a>
+                </div>
+                <p className="mt-1.5 pl-8 text-xs text-slate-600">
+                  {selectedFw === "nextjs" || selectedFw === "react" || selectedFw === "vue" || selectedFw === "php"
+                    ? "Save inside your public/ folder so https://yourdomain.com/notifybuff-sw.js returns 200 OK."
+                    : selectedFw === "wordpress"
+                      ? "Upload our 1-file plugin from Website Setup, or place notifybuff-sw.js in public_html/."
+                      : "Upload notifybuff-sw.js alongside your index.html at your domain root."}
+                </p>
+              </div>
+
+              {/* Step 2: Paste SDK Snippet */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
+                      2
+                    </span>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Add the {activeSdk.name} snippet
+                    </p>
+                  </div>
                   <CopyCodeBtn text={activeSdk.code} />
                 </div>
+                <p className="mt-1.5 pl-8 text-xs text-slate-600">{activeSdk.description}</p>
                 <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100">
                   <code>{activeSdk.code}</code>
                 </pre>
               </div>
+
+              {/* Step 3: Verify & Test */}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                        3
+                      </span>
+                      <p className="text-sm font-semibold text-slate-900">
+                        Verify integration &amp; send a free test push
+                      </p>
+                    </div>
+                    <p className="mt-1 pl-8 text-xs text-slate-600">
+                      Run the Automatic Setup Checker to confirm HTTPS, VAPID, service worker, and SDK loading.
+                    </p>
+                  </div>
+                  {activeProject ? (
+                    <div className="flex flex-wrap items-center gap-2 pl-8 sm:pl-0">
+                      <Link
+                        href={`/dashboard/onboarding?projectId=${activeProject.id}&step=4`}
+                        className={buttonClassName({ variant: "primary", size: "sm" })}
+                      >
+                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                        Run Auto-Checker
+                      </Link>
+                      <Link
+                        href={`/dashboard/websites/${activeProject.id}/setup`}
+                        className={buttonClassName({ variant: "outline", size: "sm" })}
+                      >
+                        <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                        Website Setup
+                      </Link>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Quick SDK Methods Reference */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Optional Browser SDK Methods</CardTitle>
+              <CardDescription>
+                The no-code bell works automatically—use these only if you want custom buttons, tags, or event triggers.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                {
+                  title: "Prompt Opt-In",
+                  code: "window.NotifyBuff?.subscribe()",
+                  desc: "Trigger browser push permission from your own button.",
+                },
+                {
+                  title: "Tag Subscribers",
+                  code: 'window.NotifyBuff?.setTags({ plan: "pro" })',
+                  desc: "Segment users for targeted push campaigns.",
+                },
+                {
+                  title: "Track Events",
+                  code: 'window.NotifyBuff?.trackEvent("cart_abandoned")',
+                  desc: "Fire automated push drips based on user actions.",
+                },
+              ].map((m) => (
+                <div key={m.title} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                    {m.title}
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-600">{m.desc}</p>
+                  <code className="mt-2 block overflow-x-auto rounded bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-slate-100">
+                    {m.code}
+                  </code>
+                </div>
+              ))}
             </CardContent>
           </Card>
         </div>

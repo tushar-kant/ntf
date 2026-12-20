@@ -64,6 +64,12 @@ export interface FrameworkOption {
 
 export const INTEGRATION_FRAMEWORKS: FrameworkOption[] = [
   {
+    id: "wordpress",
+    name: "WordPress",
+    badge: "No-Code Plugin",
+    summary: "1-file WordPress plugin or paste snippet in Header/Footer.",
+  },
+  {
     id: "nextjs",
     name: "Next.js",
     badge: "Recommended",
@@ -76,10 +82,16 @@ export const INTEGRATION_FRAMEWORKS: FrameworkOption[] = [
     summary: "index.html + public/notifybuff-sw.js setup.",
   },
   {
-    id: "wordpress",
-    name: "WordPress",
-    badge: "CMS",
-    summary: "Upload service worker to site root and paste snippet in Header.",
+    id: "vue",
+    name: "Vue 3 / Nuxt",
+    badge: "SPA / SSR",
+    summary: "public/notifybuff-sw.js + script tag in index.html or Nuxt head.",
+  },
+  {
+    id: "php",
+    name: "PHP / Laravel",
+    badge: "Server",
+    summary: "notifybuff-sw.js in public/ and script tag in your shared footer.",
   },
   {
     id: "shopify",
@@ -97,9 +109,14 @@ export const INTEGRATION_FRAMEWORKS: FrameworkOption[] = [
     id: "other",
     name: "Other frameworks",
     badge: "Custom",
-    summary: "Vue, SvelteKit, Laravel, Django, or custom backends.",
+    summary: "SvelteKit, Django, Ruby on Rails, or custom backends.",
   },
 ];
+
+export function getFrameworkLabel(framework?: string): string {
+  const found = INTEGRATION_FRAMEWORKS.find((f) => f.id === framework);
+  return found ? found.name : "Next.js";
+}
 
 export interface ParsedWebsiteUrl {
   valid: boolean;
@@ -236,6 +253,42 @@ export function getFrameworkInstructions(
           "Save notifybuff-sw.js inside your public/ folder.",
           "Paste the <script> tag before </body> in index.html.",
           "Rebuild or start Vite/CRA and run the automatic setup checker.",
+        ],
+      };
+
+    case "vue":
+      return {
+        installCommandLabel: "1. Copy the Service Worker into public/",
+        installCommand: `curl -sL "${swUrl}" -o public/notifybuff-sw.js`,
+        swPathNote: "Vue / Nuxt serves files in public/ at your site root.",
+        codeTitle: "2. Add the script tag to index.html (or nuxt.config head)",
+        codeSnippet: `<script
+  src="${sdkUrl}"
+  data-project-id="${publicProjectId}"
+  defer
+></script>`,
+        steps: [
+          "Save notifybuff-sw.js inside your public/ folder.",
+          "Paste the <script> tag before </body> in index.html (or Nuxt app.head).",
+          "Deploy or run your dev server and run Verify Integration.",
+        ],
+      };
+
+    case "php":
+      return {
+        installCommandLabel: "1. Copy the Service Worker into your public/ or web root",
+        installCommand: `curl -sL "${swUrl}" -o public/notifybuff-sw.js`,
+        swPathNote: "Must be served at https://yourdomain.com/notifybuff-sw.js",
+        codeTitle: "2. Add to your shared layout (app.blade.php or footer.php)",
+        codeSnippet: `<script
+  src="${sdkUrl}"
+  data-project-id="${publicProjectId}"
+  defer
+></script>`,
+        steps: [
+          "Upload notifybuff-sw.js to your public/ (Laravel) or htdocs/ (plain PHP) folder.",
+          "Paste the <script> tag right before </body> in your shared layout or footer.",
+          "Run the automatic setup checker in Step 4 to confirm everything is live.",
         ],
       };
 

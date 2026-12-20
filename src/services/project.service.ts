@@ -6,7 +6,7 @@ import { connectToDatabase } from "@/lib/db";
 import { AppError, ErrorCodes } from "@/lib/errors";
 import { PLAN_CATALOG } from "@/lib/plans";
 import { normalizeDomain, objectIdSchema } from "@/lib/validation";
-import { ProjectModel, type IProject } from "@/models/Project";
+import { ProjectModel, type IProject, type IntegrationFramework } from "@/models/Project";
 import type { VerificationMethod } from "@/types";
 
 function hashSecret(value: string): string {
@@ -32,6 +32,7 @@ export interface ProjectDto {
   publicProjectId: string;
   verificationStatus: string;
   verificationMethod: string;
+  framework: IntegrationFramework;
   verifiedAt?: string;
   hasVapidKeys: boolean;
   vapidPublicKey?: string;
@@ -48,6 +49,7 @@ function toProjectDto(project: IProject): ProjectDto {
     publicProjectId: project.publicProjectId,
     verificationStatus: project.verification.status,
     verificationMethod: project.verification.method,
+    framework: project.onboarding?.framework ?? "nextjs",
     verifiedAt: project.verification.verifiedAt?.toISOString(),
     hasVapidKeys: Boolean(project.vapid?.publicKey),
     vapidPublicKey: project.vapid?.publicKey,
@@ -71,6 +73,7 @@ export async function createProjectForUser(
     name: string;
     domain: string;
     verificationMethod?: VerificationMethod;
+    framework?: IntegrationFramework;
   }
 ): Promise<{
   project: ProjectDto;
@@ -123,6 +126,12 @@ export async function createProjectForUser(
     vapid: {
       publicKey: vapidKeys.publicKey,
       encryptedPrivateKey: encryptSecret(vapidKeys.privateKey),
+    },
+    onboarding: {
+      framework: input.framework ?? "nextjs",
+      currentStep: input.framework ? 3 : 1,
+      completedSteps: input.framework ? [1, 2] : [],
+      testNotificationsUsed: 0,
     },
     status: "active",
   });

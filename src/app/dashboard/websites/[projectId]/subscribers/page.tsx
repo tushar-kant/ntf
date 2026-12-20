@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Users } from "lucide-react";
+import { Users, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface SubscriberItem {
@@ -12,6 +13,8 @@ interface SubscriberItem {
   status: "active" | "expired" | "unsubscribed";
   origin: string;
   browser: string;
+  timezone?: string;
+  tags?: string[];
   subscribedAt: string;
   lastSeenAt?: string;
 }
@@ -154,8 +157,9 @@ export default function ProjectSubscribersPage() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="py-2 pr-4">Browser</th>
+                    <th className="py-2 pr-4">Browser &amp; Timezone</th>
                     <th className="py-2 pr-4">Origin</th>
+                    <th className="py-2 pr-4">Tags</th>
                     <th className="py-2 pr-4">Status</th>
                     <th className="py-2 text-right">Subscribed</th>
                   </tr>
@@ -164,10 +168,28 @@ export default function ProjectSubscribersPage() {
                   {data.subscribers.map((sub) => (
                     <tr key={sub.id}>
                       <td className="py-2.5 pr-4 font-medium text-slate-900">
-                        {sub.browser}
+                        <div>{sub.browser}</div>
+                        {sub.timezone ? (
+                          <div className="text-[11px] font-normal text-slate-400">
+                            {sub.timezone}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="py-2.5 pr-4 font-mono text-xs text-slate-600">
                         {sub.origin}
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        {sub.tags && sub.tags.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {sub.tags.map((t) => (
+                              <Badge key={t} variant="default">
+                                {t}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
                       </td>
                       <td className="py-2.5 pr-4">
                         <Badge

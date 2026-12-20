@@ -16,13 +16,14 @@ describe("developer-guides", () => {
     expect(sig1).toMatch(/^[a-f0-9]{64}$/);
   });
 
-  it("provides framework-specific SDK guides for all 5 targets", () => {
+  it("provides framework-specific SDK guides for all 6 targets", () => {
     const guides = getFrameworkSdkGuides("https://notifybuff.com", "nb_dev_123");
     expect(guides.map((g) => g.id)).toEqual([
       "nextjs",
       "react",
       "vue",
       "wordpress",
+      "php",
       "vanilla",
     ]);
     for (const g of guides) {

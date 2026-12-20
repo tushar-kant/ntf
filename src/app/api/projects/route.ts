@@ -12,6 +12,9 @@ const createProjectSchema = z.object({
     .max(80, "Website name cannot exceed 80 characters."),
   domain: z.string().trim().min(3, "Domain is required."),
   verificationMethod: z.enum(["dns", "file"]).optional(),
+  framework: z
+    .enum(["nextjs", "react", "vue", "wordpress", "php", "shopify", "html", "other"])
+    .optional(),
 });
 
 export async function GET() {

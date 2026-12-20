@@ -2,7 +2,20 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Coins, RefreshCw } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarClock,
+  CheckCircle2,
+  Coins,
+  CreditCard,
+  History,
+  Info,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,11 +65,13 @@ function BillingContent() {
 
   const [data, setData] = useState<WalletResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadWallet = useCallback(async () => {
+    setRefreshing(true);
     try {
       const res = await fetch("/api/billing/wallet");
       const json = (await res.json()) as {
@@ -74,6 +89,7 @@ function BillingContent() {
       setError("Network error while loading wallet.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -180,26 +196,52 @@ function BillingContent() {
     }
   }
 
+  const freePct = data && data.freeMonthlyAllowance > 0
+    ? Math.min(100, Math.round((data.wallet.freeCredits / data.freeMonthlyAllowance) * 100))
+    : 0;
+
+  const nextResetLabel = data?.wallet.nextResetAt
+    ? new Date(data.wallet.nextResetAt).toLocaleDateString("en-IN", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "1st of next month";
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Credits &amp; Billing
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            One universal wallet for Web Push, Email campaigns, and metered features.
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Credits &amp; Billing
+            </h1>
+            <p className="mt-0.5 text-sm text-slate-600">
+              Pay only for accepted push deliveries ({data?.rates.pushRecipient ?? 1} credit = 1 accepted push). No monthly lock-in.
+            </p>
+          </div>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void loadWallet()}>
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          Refresh
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={refreshing}
+          onClick={() => void loadWallet()}
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          {refreshing ? "Refreshing..." : "Refresh"}
         </Button>
       </div>
 
       {statusMessage ? (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
           <span>{statusMessage}</span>
         </div>
       ) : null}
@@ -207,108 +249,219 @@ function BillingContent() {
       {error ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           {error}
         </div>
       ) : null}
 
       {loading || !data ? (
-        <Card>
-          <CardContent className="py-10 text-sm text-slate-500">
-            Loading wallet balance...
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="animate-pulse">
+                <CardContent className="p-6">
+                  <div className="h-4 w-32 rounded bg-slate-200" />
+                  <div className="mt-4 h-8 w-24 rounded bg-slate-200" />
+                  <div className="mt-3 h-3 w-44 rounded bg-slate-100" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card className="animate-pulse">
+            <CardContent className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-40 rounded-xl bg-slate-100" />
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       ) : (
         <>
           {/* Wallet Summary */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Total Available Credits</CardDescription>
+            <Card className="border-indigo-200 bg-gradient-to-br from-indigo-50/60 via-white to-white">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardDescription className="font-medium text-indigo-900">
+                  Total Available Credits
+                </CardDescription>
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                  <Coins className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-slate-900">
+                <div className="text-3xl font-bold tracking-tight text-slate-900">
                   {data.wallet.totalCredits.toLocaleString("en-IN")}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  Charged only on accepted deliveries
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+                    {data.wallet.freeCredits.toLocaleString("en-IN")} free
+                  </span>
+                  <span>+</span>
+                  <span className="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                    {data.wallet.paidCredits.toLocaleString("en-IN")} purchased
+                  </span>
+                </div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Free Monthly Allowance</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardDescription className="font-medium text-slate-600">
+                  Free Monthly Allowance
+                </CardDescription>
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-indigo-600">
-                  {data.wallet.freeCredits.toLocaleString("en-IN")} /{" "}
-                  {data.freeMonthlyAllowance.toLocaleString("en-IN")}
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-bold text-emerald-700">
+                    {data.wallet.freeCredits.toLocaleString("en-IN")}
+                  </span>
+                  <span className="text-sm font-medium text-slate-400">
+                    / {data.freeMonthlyAllowance.toLocaleString("en-IN")}
+                  </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  Renews on the 1st of each month (UTC)
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{ width: `${freePct}%` }}
+                  />
+                </div>
+                <p className="mt-2 flex items-center gap-1 text-xs text-slate-500">
+                  <CalendarClock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  Resets on {nextResetLabel}
                 </p>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Purchased Credits</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardDescription className="font-medium text-slate-600">
+                  Purchased Credits
+                </CardDescription>
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-slate-900">
                   {data.wallet.paidCredits.toLocaleString("en-IN")}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-slate-500">
                   Never expire across monthly resets
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Lifetime used: {data.wallet.lifetimeCreditsUsed.toLocaleString("en-IN")} credits
                 </p>
               </CardContent>
             </Card>
           </div>
 
+          {/* How Credits Work Strip */}
+          <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-600 sm:grid-cols-3">
+            <div className="flex items-start gap-2">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <div>
+                <span className="font-semibold text-slate-800">Free credits used first</span>
+                <p className="mt-0.5 text-slate-500">
+                  Your {data.freeMonthlyAllowance.toLocaleString("en-IN")} monthly free credits are spent before purchased packs.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />
+              <div>
+                <span className="font-semibold text-slate-800">Zero waste on failures</span>
+                <p className="mt-0.5 text-slate-500">
+                  Expired tokens, unsubscribed users, and failed pushes cost 0 credits.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <div>
+                <span className="font-semibold text-slate-800">Purchased credits never expire</span>
+                <p className="mt-0.5 text-slate-500">
+                  Top up anytime and keep your balance forever with no subscriptions.
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Credit Packs */}
           <Card>
             <CardHeader>
-              <CardTitle>Top Up Credit Packs</CardTitle>
-              <CardDescription>
-                Rates: {data.rates.pushRecipient} credit / push recipient &middot;{" "}
-                {data.rates.emailRecipient} credits / email recipient &middot;{" "}
-                {data.rates.pushAndEmailRecipient} credits / push + email
-              </CardDescription>
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <CreditCard className="h-4.5 w-4.5 text-indigo-600" aria-hidden="true" />
+                    Top Up Credit Packs
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    One-time packs &middot; {data.rates.pushRecipient} credit per accepted web push notification
+                  </CardDescription>
+                </div>
+                <Badge variant="neutral" className="w-fit">
+                  Instant top-up via UPI / Cards
+                </Badge>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {data.packs.map((pack) => (
-                  <div
-                    key={pack.id}
-                    className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-slate-900">
-                          {pack.name}
-                        </span>
-                        {pack.popular ? <Badge variant="default">Popular</Badge> : null}
-                      </div>
-                      <div className="mt-2 text-2xl font-bold text-slate-900">
-                        ₹{pack.priceInr.toLocaleString("en-IN")}
-                      </div>
-                      <p className="mt-1 flex items-center gap-1.5 text-sm text-indigo-700 font-medium">
-                        <Coins className="h-4 w-4" aria-hidden="true" />
-                        {pack.credits.toLocaleString("en-IN")} credits
-                      </p>
-                    </div>
-
-                    <Button
-                      className="mt-4 w-full"
-                      disabled={buyingPackId !== null}
-                      onClick={() => void handleBuyPack(pack.id)}
+                {data.packs.map((pack) => {
+                  const perThousand = ((pack.priceInr / pack.credits) * 1000).toFixed(2);
+                  return (
+                    <div
+                      key={pack.id}
+                      className={`relative flex flex-col justify-between rounded-xl border p-5 transition-shadow hover:shadow-sm ${
+                        pack.popular
+                          ? "border-indigo-400 bg-indigo-50/25 ring-2 ring-indigo-500/15"
+                          : "border-slate-200 bg-white"
+                      }`}
                     >
-                      {buyingPackId === pack.id ? "Redirecting..." : "Buy Credits"}
-                    </Button>
-                  </div>
-                ))}
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-slate-900">
+                            {pack.name}
+                          </span>
+                          {pack.popular ? (
+                            <Badge variant="default">Most Popular</Badge>
+                          ) : null}
+                        </div>
+
+                        <div className="mt-3 flex items-baseline gap-2">
+                          <span className="text-3xl font-bold tracking-tight text-slate-900">
+                            ₹{pack.priceInr.toLocaleString("en-IN")}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            one-time
+                          </span>
+                        </div>
+
+                        <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2">
+                          <p className="flex items-center gap-1.5 text-sm font-semibold text-indigo-700">
+                            <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            {pack.credits.toLocaleString("en-IN")} credits
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            ~₹{perThousand} per 1,000 pushes &middot; Never expires
+                          </p>
+                        </div>
+                      </div>
+
+                      <Button
+                        className="mt-4 w-full"
+                        variant={pack.popular ? "primary" : "outline"}
+                        disabled={buyingPackId !== null}
+                        onClick={() => void handleBuyPack(pack.id)}
+                      >
+                        {buyingPackId === pack.id ? "Redirecting to payment..." : "Buy Credits"}
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -316,46 +469,84 @@ function BillingContent() {
           {/* Credit Ledger */}
           <Card>
             <CardHeader>
-              <CardTitle>Credit Ledger</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-4.5 w-4.5 text-slate-600" aria-hidden="true" />
+                Credit Ledger
+              </CardTitle>
               <CardDescription>
-                Immutable record of monthly renewals, purchases, debits, and refunds.
+                Immutable record of monthly renewals, top-ups, campaign debits, and refunds.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {data.wallet.recentLedger.length === 0 ? (
-                <p className="text-sm text-slate-500">No ledger entries yet.</p>
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 py-10 text-center">
+                  <History className="h-8 w-8 text-slate-300" aria-hidden="true" />
+                  <p className="mt-2 text-sm font-medium text-slate-700">No credit activity yet</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Monthly renewals, credit pack purchases, and campaign debits will appear here.
+                  </p>
+                </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                       <tr>
-                        <th className="py-2 pr-4">Description</th>
-                        <th className="py-2 pr-4">Type</th>
-                        <th className="py-2 pr-4 text-right">Credits</th>
-                        <th className="py-2 text-right">Balance</th>
+                        <th className="py-2.5 pr-4">Activity</th>
+                        <th className="py-2.5 pr-4">Type</th>
+                        <th className="py-2.5 pr-4">Date</th>
+                        <th className="py-2.5 pr-4 text-right">Credits</th>
+                        <th className="py-2.5 text-right">Balance</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {data.wallet.recentLedger.map((entry) => (
-                        <tr key={entry.id}>
-                          <td className="py-2.5 pr-4 text-slate-900">
-                            {entry.description}
-                          </td>
-                          <td className="py-2.5 pr-4">
-                            <Badge variant="neutral">{entry.type}</Badge>
-                          </td>
-                          <td
-                            className={`py-2.5 pr-4 text-right font-mono font-medium ${
-                              entry.amount >= 0 ? "text-emerald-700" : "text-slate-900"
-                            }`}
-                          >
-                            {entry.amount >= 0 ? `+${entry.amount}` : entry.amount}
-                          </td>
-                          <td className="py-2.5 text-right font-mono text-slate-700">
-                            {entry.balanceAfter.toLocaleString("en-IN")}
-                          </td>
-                        </tr>
-                      ))}
+                      {data.wallet.recentLedger.map((entry) => {
+                        const isCredit = entry.amount >= 0;
+                        const formattedDate = new Date(entry.createdAt).toLocaleDateString("en-IN", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        });
+                        return (
+                          <tr key={entry.id} className="hover:bg-slate-50/70">
+                            <td className="py-3 pr-4">
+                              <div className="flex items-center gap-2 font-medium text-slate-900">
+                                <span
+                                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                                    isCredit
+                                      ? "bg-emerald-50 text-emerald-600"
+                                      : "bg-slate-100 text-slate-600"
+                                  }`}
+                                >
+                                  {isCredit ? (
+                                    <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                                  ) : (
+                                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                  )}
+                                </span>
+                                <span>{entry.description}</span>
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <Badge variant={isCredit ? "success" : "neutral"}>
+                                {entry.type.replace(/_/g, " ")}
+                              </Badge>
+                            </td>
+                            <td className="py-3 pr-4 text-xs text-slate-500">
+                              {formattedDate}
+                            </td>
+                            <td
+                              className={`py-3 pr-4 text-right font-mono font-semibold ${
+                                isCredit ? "text-emerald-700" : "text-slate-900"
+                              }`}
+                            >
+                              {isCredit ? `+${entry.amount.toLocaleString("en-IN")}` : entry.amount.toLocaleString("en-IN")}
+                            </td>
+                            <td className="py-3 text-right font-mono text-slate-700">
+                              {entry.balanceAfter.toLocaleString("en-IN")}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
