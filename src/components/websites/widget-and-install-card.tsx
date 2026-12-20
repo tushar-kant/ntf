@@ -232,12 +232,25 @@ export function WidgetAndInstallCard({
             </p>
             {widget.style === "bell" ? (
               <div className="flex items-center gap-3">
-                <span
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-md"
-                  style={{ backgroundColor: widget.accentColor }}
-                >
-                  <BellRing className="h-5 w-5" />
-                </span>
+                <div className="flex flex-col items-center gap-1">
+                  <span
+                    className="inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-md"
+                    style={{ backgroundColor: widget.accentColor }}
+                  >
+                    <BellRing className="h-5 w-5" />
+                  </span>
+                  <span className="rounded-full bg-slate-900/85 px-2 py-0.5 text-[9px] text-slate-300">
+                    Powered by{" "}
+                    <a
+                      href={appOrigin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-white hover:underline"
+                    >
+                      NotifyBuff
+                    </a>
+                  </span>
+                </div>
                 <span className="text-xs text-slate-600">
                   Tooltip: &ldquo;{widget.promptText}&rdquo;
                 </span>
@@ -245,12 +258,25 @@ export function WidgetAndInstallCard({
             ) : widget.style === "banner" ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-900 px-4 py-2.5 text-white">
                 <span className="text-xs font-medium">{widget.promptText}</span>
-                <span
-                  className="rounded-md px-3 py-1 text-xs font-semibold text-white"
-                  style={{ backgroundColor: widget.accentColor }}
-                >
-                  {widget.buttonText}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span
+                    className="rounded-md px-3 py-1 text-xs font-semibold text-white"
+                    style={{ backgroundColor: widget.accentColor }}
+                  >
+                    {widget.buttonText}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    Powered by{" "}
+                    <a
+                      href={appOrigin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-slate-200 hover:underline"
+                    >
+                      NotifyBuff
+                    </a>
+                  </span>
+                </div>
               </div>
             ) : (
               <div className="max-w-xs rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -266,6 +292,18 @@ export function WidgetAndInstallCard({
                   </span>
                   <span className="text-xs text-slate-400">Later</span>
                 </div>
+                <p className="mt-2.5 border-t border-slate-100 pt-2 text-[10px] text-slate-500">
+                  Powered by{" "}
+                  <a
+                    href={appOrigin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold hover:underline"
+                    style={{ color: widget.accentColor }}
+                  >
+                    NotifyBuff
+                  </a>
+                </p>
               </div>
             )}
           </div>

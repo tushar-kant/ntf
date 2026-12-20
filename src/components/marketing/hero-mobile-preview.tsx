@@ -115,6 +115,15 @@ export function HeroMobilePreview() {
                     Accepted
                   </span>
                 </div>
+                <div className="mt-2 border-t border-slate-100 pt-1.5 text-[9px] text-slate-400">
+                  Powered by{" "}
+                  <a
+                    href="/"
+                    className="font-semibold text-indigo-600 hover:underline"
+                  >
+                    NotifyBuff
+                  </a>
+                </div>
               </div>
             </div>
           </div>

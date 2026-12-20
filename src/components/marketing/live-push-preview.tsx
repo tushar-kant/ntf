@@ -72,6 +72,12 @@ export function LivePushPreview({
             <p className="mt-0.5 text-xs text-slate-300">
               {body || defaultBody}
             </p>
+            <p className="mt-2 border-t border-slate-800 pt-1.5 text-[10px] text-slate-400">
+              Powered by{" "}
+              <Link href="/" className="font-semibold text-indigo-400 hover:underline">
+                NotifyBuff
+              </Link>
+            </p>
           </div>
         </div>
       </div>

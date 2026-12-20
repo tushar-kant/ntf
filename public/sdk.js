@@ -436,7 +436,39 @@
       }
     };
 
+    const createPoweredBy = (lightText) => {
+      const powered = document.createElement("div");
+      powered.style.fontSize = "10px";
+      powered.style.lineHeight = "1.2";
+      powered.style.color = lightText ? "#94a3b8" : "#64748b";
+      powered.style.display = "inline-flex";
+      powered.style.alignItems = "center";
+      powered.style.gap = "3px";
+
+      const prefix = document.createElement("span");
+      prefix.textContent = "Powered by";
+
+      const link = document.createElement("a");
+      link.href = state.apiBase || "https://notifybuff.com";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "NotifyBuff";
+      link.style.color = lightText ? "#e2e8f0" : color;
+      link.style.fontWeight = "600";
+      link.style.textDecoration = "none";
+
+      powered.appendChild(prefix);
+      powered.appendChild(link);
+      return powered;
+    };
+
     if (widget.style === "bell") {
+      const container = document.createElement("div");
+      container.style.display = "flex";
+      container.style.flexDirection = "column";
+      container.style.alignItems = "center";
+      container.style.gap = "4px";
+
       const wrap = document.createElement("div");
       wrap.style.position = "relative";
       wrap.style.display = "inline-block";
@@ -483,7 +515,17 @@
 
       wrap.appendChild(btn);
       wrap.appendChild(closeBell);
-      root.appendChild(wrap);
+
+      const bellPowered = createPoweredBy(true);
+      bellPowered.style.fontSize = "9px";
+      bellPowered.style.background = "rgba(15, 23, 42, 0.85)";
+      bellPowered.style.padding = "2px 7px";
+      bellPowered.style.borderRadius = "9999px";
+      bellPowered.style.boxShadow = "0 2px 6px rgba(15, 23, 42, 0.2)";
+
+      container.appendChild(wrap);
+      container.appendChild(bellPowered);
+      root.appendChild(container);
     } else {
       const box = document.createElement("div");
       if (widget.style === "card") {
@@ -536,6 +578,16 @@
       box.appendChild(text);
       box.appendChild(allowBtn);
       box.appendChild(closeBtn);
+      const powered = createPoweredBy(widget.style !== "card");
+      if (widget.style === "card") {
+        powered.style.display = "flex";
+        powered.style.marginTop = "10px";
+        powered.style.paddingTop = "8px";
+        powered.style.borderTop = "1px solid #f1f5f9";
+      } else {
+        powered.style.marginLeft = "8px";
+      }
+      box.appendChild(powered);
       root.appendChild(box);
     }
 

@@ -71,16 +71,16 @@ const userBenefits = [
     color: "bg-emerald-50 text-emerald-600",
   },
   {
-    title: "Honest Delivery & Click Analytics",
+    title: "Full-Funnel Push & Bell Analytics",
     description:
-      "See real accepted deliveries, clicks, browser/device breakdown, and plain-English failure explanations.",
+      "Track opt-in bell impressions, accept/reject rates, shown notifications, clicks, and cleared events in real time.",
     icon: BarChart3,
     color: "bg-violet-50 text-violet-600",
   },
   {
-    title: "Zero-Waste Billing & Auto Refunds",
+    title: "Start Free, Pay As You Need",
     description:
-      "Pay only 1 credit per accepted push. Expired 404/410 subscriptions and failed sends are refunded automatically.",
+      "No extra subscription load or monthly lock-in. Use 500 free monthly credits and top up non-expiring packs only when needed.",
     icon: ShieldCheck,
     color: "bg-amber-50 text-amber-600",
   },
@@ -101,7 +101,7 @@ export default function HomePage() {
             <div className="lg:col-span-7">
               <Badge variant="default" className="mb-4 shadow-2xs">
                 <Sparkles className="h-3.5 w-3.5" />
-                500 Free Credits Every Month • Setup in Under 3 Minutes
+                Start Free • Pay As You Need • No Monthly Subscription
               </Badge>
 
               <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
@@ -113,9 +113,12 @@ export default function HomePage() {
               </h1>
 
               <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Connect your website in minutes, collect subscribers with a no-code
-                notification bell, and pay only for accepted deliveries—starting at{" "}
-                <strong className="font-semibold text-slate-900">₹0/month</strong>.
+                Connect your website in minutes, collect subscribers with a smart
+                notification bell, and pay only as you need—with{" "}
+                <strong className="font-semibold text-slate-900">
+                  no extra subscription load
+                </strong>
+                .
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -138,7 +141,7 @@ export default function HomePage() {
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  No credit card required
+                  No monthly subscription load
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -146,7 +149,7 @@ export default function HomePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Packs from ₹49 (never expire)
+                  Pay as you need from ₹49 (never expire)
                 </span>
               </div>
             </div>
@@ -336,15 +339,16 @@ export default function HomePage() {
               <div className="lg:col-span-7">
                 <Badge variant="default" className="mb-3 bg-indigo-500/20 text-indigo-200 border-indigo-400/30">
                   <Wallet className="h-3.5 w-3.5" />
-                  Price-Effective Pay-As-You-Go
+                  Start Free • Pay As You Need
                 </Badge>
                 <h2 className="text-3xl font-bold tracking-tight text-white">
-                  Stop paying ₹2,000+/month for unused subscriber seats.
+                  No extra subscription load. Pay only for what you send.
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-                  Start free with <strong>500 monthly credits</strong>. Need more?
-                  Top up non-expiring INR packs starting at{" "}
-                  <strong>₹49 for 450 credits</strong>—and never get charged for
+                  Start free with <strong>500 monthly credits</strong>—zero forced
+                  monthly plans or unused subscriber fees. Top up non-expiring packs
+                  only when you need them, starting at{" "}
+                  <strong>₹49 for 450 credits</strong>, with automatic refunds on
                   expired or failed deliveries.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
