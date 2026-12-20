@@ -1,22 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { buttonClassName } from "@/components/ui/button";
 
 const navLinks = [
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#features", label: "Features" },
   { href: "/pricing", label: "Pricing" },
   { href: "/docs", label: "Docs" },
 ];
 
 export function MarketingHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json?.success) return;
+        if (json.data?.authenticated) {
+          setAuthenticated(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <BrandLogo href="/" />
@@ -34,24 +51,29 @@ export function MarketingHeader() {
         </div>
 
         <div className="hidden md:flex items-center gap-3">
-          <Link
-            href="/dashboard"
-            className={buttonClassName({ variant: "ghost", size: "sm" })}
-          >
-            Dashboard
-          </Link>
-          <Link
-            href="/login"
-            className={buttonClassName({ variant: "outline", size: "sm" })}
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/register"
-            className={buttonClassName({ variant: "primary", size: "sm" })}
-          >
-            Get started
-          </Link>
+          {authenticated ? (
+            <Link
+              href="/dashboard"
+              className={buttonClassName({ variant: "primary", size: "sm" })}
+            >
+              Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className={buttonClassName({ variant: "ghost", size: "sm" })}
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/register"
+                className={buttonClassName({ variant: "primary", size: "sm" })}
+              >
+                Get started
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -79,27 +101,32 @@ export function MarketingHeader() {
               </Link>
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-slate-200 pt-3">
-              <Link
-                href="/dashboard"
-                className={buttonClassName({ variant: "outline", size: "md" })}
-                onClick={() => setMobileOpen(false)}
-              >
-                Dashboard
-              </Link>
-              <Link
-                href="/login"
-                className={buttonClassName({ variant: "outline", size: "md" })}
-                onClick={() => setMobileOpen(false)}
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/register"
-                className={buttonClassName({ variant: "primary", size: "md" })}
-                onClick={() => setMobileOpen(false)}
-              >
-                Get started
-              </Link>
+              {authenticated ? (
+                <Link
+                  href="/dashboard"
+                  className={buttonClassName({ variant: "primary", size: "md" })}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className={buttonClassName({ variant: "outline", size: "md" })}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register"
+                    className={buttonClassName({ variant: "primary", size: "md" })}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    Get started
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
         </div>
