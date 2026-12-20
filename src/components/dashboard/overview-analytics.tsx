@@ -51,80 +51,80 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
   } = insights;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* 4 Action-Oriented KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="font-medium text-slate-600">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="transition-all hover:border-indigo-200 hover:shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+            <CardDescription className="text-xs font-medium text-slate-600">
               Active subscribers
             </CardDescription>
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <Users className="h-4.5 w-4.5" aria-hidden="true" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Users className="h-4 w-4" aria-hidden="true" />
             </span>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">
+          <CardContent className="pb-4">
+            <div className="text-2xl font-bold tracking-tight text-slate-900">
               {kpis.activeSubscribers.toLocaleString("en-IN")}
             </div>
-            <p className="mt-1 text-xs font-medium text-emerald-700">
+            <p className="mt-1 text-[11px] font-medium text-emerald-700">
               +{kpis.subscriberGrowthPercent}% ({kpis.newSubscribers30d.toLocaleString("en-IN")} in 30d)
             </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="font-medium text-slate-600">
+        <Card className="transition-all hover:border-emerald-200 hover:shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+            <CardDescription className="text-xs font-medium text-slate-600">
               Notifications accepted
             </CardDescription>
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <BellRing className="h-4.5 w-4.5" aria-hidden="true" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <BellRing className="h-4 w-4" aria-hidden="true" />
             </span>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">
+          <CardContent className="pb-4">
+            <div className="text-2xl font-bold tracking-tight text-slate-900">
               {kpis.acceptedLast30d.toLocaleString("en-IN")}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[11px] text-slate-500">
               Last 30 days • Push service accepted
             </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="font-medium text-slate-600">
+        <Card className="transition-all hover:border-violet-200 hover:shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+            <CardDescription className="text-xs font-medium text-slate-600">
               Click-through rate
             </CardDescription>
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <MousePointerClick className="h-4.5 w-4.5" aria-hidden="true" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+              <MousePointerClick className="h-4 w-4" aria-hidden="true" />
             </span>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">
+          <CardContent className="pb-4">
+            <div className="text-2xl font-bold tracking-tight text-slate-900">
               {kpis.ctrPercentLast30d}%
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[11px] text-slate-500">
               Accepted-to-click ({kpis.clicksLast30d.toLocaleString("en-IN")} clicks)
             </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription className="font-medium text-slate-600">
+        <Card className="transition-all hover:border-amber-200 hover:shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between pb-1.5 pt-4">
+            <CardDescription className="text-xs font-medium text-slate-600">
               Available credits
             </CardDescription>
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <Wallet className="h-4 w-4" aria-hidden="true" />
             </span>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">
+          <CardContent className="pb-4">
+            <div className="text-2xl font-bold tracking-tight text-slate-900">
               {kpis.totalCredits.toLocaleString("en-IN")}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[11px] text-slate-500">
               {kpis.freeCredits.toLocaleString("en-IN")} free +{" "}
               {kpis.paidCredits.toLocaleString("en-IN")} paid
             </p>
@@ -133,16 +133,16 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
       </div>
 
       {/* Performance Chart + Recommended Next Actions */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader>
+          <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <BarChart3 className="h-4.5 w-4.5 text-indigo-600" aria-hidden="true" />
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <BarChart3 className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                   Performance (Last 7 Days)
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="text-xs">
                   Push service accepted deliveries vs. tracked notification clicks (kept separate).
                 </CardDescription>
               </div>
@@ -150,7 +150,7 @@ export function OverviewAnalytics({ insights }: { insights: DashboardInsights })
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-64 w-full">
+            <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={performanceTrend}

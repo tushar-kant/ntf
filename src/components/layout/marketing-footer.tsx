@@ -58,11 +58,6 @@ export function MarketingFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/docs" className="hover:text-slate-900">
-                  Documentation
-                </Link>
-              </li>
-              <li>
                 <Link href="/resources" className="hover:text-slate-900">
                   Guides &amp; Templates
                 </Link>

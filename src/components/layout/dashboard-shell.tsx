@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BookOpen,
+  BarChart3,
   ChevronRight,
   Code2,
   Coins,
@@ -40,6 +40,7 @@ const navGroups: NavGroup[] = [
     title: "Workspace",
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutGrid, exact: true },
+      { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
       { href: "/dashboard/onboarding", label: "Guided Setup", icon: Compass },
       { href: "/dashboard/websites", label: "Websites", icon: Globe },
     ],
@@ -221,9 +222,9 @@ export function DashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-slate-50">
       {/* Desktop Sidebar (Fixed / Sticky to Viewport) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex xl:w-64">
         <div className="flex h-16 shrink-0 items-center border-b border-slate-200 px-5">
           <BrandLogo href="/dashboard" />
         </div>
@@ -281,13 +282,6 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/docs"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-            >
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Docs</span>
-            </Link>
             <Badge variant="neutral" className="hidden sm:inline-flex" title={userEmail}>
               <UserCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {userName}
@@ -329,7 +323,7 @@ export function DashboardShell({
         </div>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

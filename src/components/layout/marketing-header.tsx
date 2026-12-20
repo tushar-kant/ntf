@@ -9,7 +9,7 @@ import { buttonClassName } from "@/components/ui/button";
 const navLinks = [
   { href: "/#features", label: "Features" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/docs", label: "Docs" },
+  { href: "/resources", label: "Guides" },
 ];
 
 export function MarketingHeader() {

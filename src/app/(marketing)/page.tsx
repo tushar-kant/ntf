@@ -89,20 +89,24 @@ const userBenefits = [
 export default function HomePage() {
   return (
     <div className="bg-white">
-      {/* Modern Animated Hero + Mobile Push Preview */}
-      <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-indigo-50/60 via-white to-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+      {/* Modern Hero + Mobile Push Preview */}
+      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(99,102,241,0.12),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(139,92,246,0.06),_transparent_50%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             {/* Left Copy */}
             <div className="lg:col-span-7">
-              <Badge variant="default" className="mb-4">
+              <Badge variant="default" className="mb-4 shadow-2xs">
                 <Sparkles className="h-3.5 w-3.5" />
                 500 Free Credits Every Month • Setup in Under 3 Minutes
               </Badge>
 
-              <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-[52px] lg:leading-[1.08]">
+              <h1 className="text-4xl font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
                 Turn one-time visitors into{" "}
-                <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 bg-clip-text text-transparent">
                   repeat customers
                 </span>{" "}
                 with Web Push.
@@ -111,7 +115,7 @@ export default function HomePage() {
               <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
                 Connect your website in minutes, collect subscribers with a no-code
                 notification bell, and pay only for accepted deliveries—starting at{" "}
-                <strong className="text-slate-900">₹0/month</strong>.
+                <strong className="font-semibold text-slate-900">₹0/month</strong>.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -151,6 +155,25 @@ export default function HomePage() {
             <div className="lg:col-span-5">
               <HeroMobilePreview />
             </div>
+          </div>
+
+          {/* Sleek Key Metrics Bar */}
+          <div className="mt-14 grid grid-cols-2 gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 backdrop-blur-xs sm:grid-cols-4 sm:gap-4 sm:p-5">
+            {[
+              { value: "< 3 min", label: "Guided Setup Time" },
+              { value: "500 / mo", label: "Free Credits Forever" },
+              { value: "₹49", label: "Starter Pack (450 cr)" },
+              { value: "0 Credits", label: "Charged on Failed Sends" },
+            ].map((stat) => (
+              <div key={stat.label} className="text-center sm:px-2">
+                <p className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                  {stat.value}
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-slate-500">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -254,13 +277,18 @@ export default function HomePage() {
               })}
             </div>
           </div>
-          {/* Supported Tech Stacks — Interactive Step-by-Step Flow */}
+        </div>
+      </section>
+
+      {/* Supported Tech Stacks — Interactive Step-by-Step Flow */}
+      <section className="border-b border-slate-200 bg-slate-50/70 py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <TechStackStepper />
         </div>
       </section>
 
       {/* How It Helps Users */}
-      <section className="border-b border-slate-200 bg-slate-50/70 py-16">
+      <section id="features" className="scroll-mt-16 border-b border-slate-200 bg-white py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <h2 className="text-3xl font-bold tracking-tight text-slate-900">
@@ -340,7 +368,7 @@ export default function HomePage() {
                   { label: "Free Monthly", val: "500 Credits", sub: "Renews 1st UTC" },
                   { label: "Starter Pack", val: "₹49", sub: "450 credits • No expiry" },
                   { label: "Creator Pack", val: "₹249", sub: "2,600 credits • Popular" },
-                  { label: "Failed / 410", val: "₹0", sub: "Auto-refunded 100%" },
+                  { label: "Growth Pack", val: "₹999", sub: "11,500 credits • Scale" },
                 ].map((box) => (
                   <div
                     key={box.label}

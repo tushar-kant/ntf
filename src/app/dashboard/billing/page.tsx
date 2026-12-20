@@ -11,8 +11,10 @@ import {
   CreditCard,
   History,
   Info,
+  Lock,
   RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Wallet,
 } from "lucide-react";
@@ -69,6 +71,8 @@ function BillingContent() {
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [estimatedPushes, setEstimatedPushes] = useState<number>(2500);
+  const [ledgerFilter, setLedgerFilter] = useState<"all" | "purchase" | "renewal" | "debit">("all");
 
   const loadWallet = useCallback(async () => {
     setRefreshing(true);
@@ -390,10 +394,10 @@ function BillingContent() {
             </div>
           </div>
 
-          {/* Credit Packs */}
+          {/* Credit Packs (3 Clean Tiers) */}
           <Card>
             <CardHeader>
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2">
                     <CreditCard className="h-4.5 w-4.5 text-indigo-600" aria-hidden="true" />
@@ -403,36 +407,89 @@ function BillingContent() {
                     One-time packs &middot; {data.rates.pushRecipient} credit per accepted web push notification
                   </CardDescription>
                 </div>
-                <Badge variant="neutral" className="w-fit">
-                  Instant top-up via UPI / Cards
+                <Badge variant="success" className="w-fit">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  Server-Verified UPI &amp; Cards
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {data.packs.map((pack) => {
+            <CardContent className="space-y-5">
+              {/* Interactive Push Estimator */}
+              {(() => {
+                const extraNeeded = Math.max(0, estimatedPushes - data.freeMonthlyAllowance);
+                const recommendedPack =
+                  data.packs.find((p) => p.credits >= extraNeeded) ??
+                  data.packs[data.packs.length - 1];
+                return (
+                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-indigo-950">
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                        Monthly Push Estimator:
+                        <span className="rounded-md bg-white px-2 py-0.5 font-mono text-indigo-700 shadow-2xs">
+                          {estimatedPushes.toLocaleString("en-IN")} pushes/mo
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        {extraNeeded === 0 ? (
+                          <span className="font-medium text-emerald-700">
+                            Covered by your {data.freeMonthlyAllowance} free monthly credits!
+                          </span>
+                        ) : (
+                          <>
+                            Needs ~<strong>{extraNeeded.toLocaleString("en-IN")}</strong> extra credits &rarr;{" "}
+                            <span className="font-semibold text-indigo-700">
+                              {recommendedPack?.name}
+                            </span>{" "}
+                            fits best
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <input
+                      type="range"
+                      min={500}
+                      max={12000}
+                      step={500}
+                      value={estimatedPushes}
+                      onChange={(e) => setEstimatedPushes(Number(e.target.value))}
+                      aria-label="Estimated monthly pushes"
+                      className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-indigo-200 accent-indigo-600"
+                    />
+                  </div>
+                );
+              })()}
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                {data.packs.map((pack, idx) => {
                   const perThousand = ((pack.priceInr / pack.credits) * 1000).toFixed(2);
+                  const tierHint =
+                    idx === 0
+                      ? "Small Starter"
+                      : pack.popular
+                        ? "Most Popular"
+                        : "High-Volume Scale";
                   return (
                     <div
                       key={pack.id}
-                      className={`relative flex flex-col justify-between rounded-xl border p-5 transition-shadow hover:shadow-sm ${
+                      className={`relative flex flex-col justify-between rounded-xl border p-5 transition-all hover:shadow-md ${
                         pack.popular
-                          ? "border-indigo-400 bg-indigo-50/25 ring-2 ring-indigo-500/15"
+                          ? "border-indigo-500 bg-indigo-50/25 ring-2 ring-indigo-500/20"
                           : "border-slate-200 bg-white"
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900">
+                          <span className="text-base font-bold text-slate-900">
                             {pack.name}
                           </span>
-                          {pack.popular ? (
-                            <Badge variant="default">Most Popular</Badge>
-                          ) : null}
+                          <Badge variant={pack.popular ? "default" : "neutral"}>
+                            {tierHint}
+                          </Badge>
                         </div>
 
                         <div className="mt-3 flex items-baseline gap-2">
-                          <span className="text-3xl font-bold tracking-tight text-slate-900">
+                          <span className="text-3xl font-extrabold tracking-tight text-slate-900">
                             ₹{pack.priceInr.toLocaleString("en-IN")}
                           </span>
                           <span className="text-xs text-slate-500">
@@ -440,7 +497,7 @@ function BillingContent() {
                           </span>
                         </div>
 
-                        <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2">
+                        <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2.5">
                           <p className="flex items-center gap-1.5 text-sm font-semibold text-indigo-700">
                             <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
                             {pack.credits.toLocaleString("en-IN")} credits
@@ -452,7 +509,7 @@ function BillingContent() {
                       </div>
 
                       <Button
-                        className="mt-4 w-full"
+                        className="mt-5 w-full"
                         variant={pack.popular ? "primary" : "outline"}
                         disabled={buyingPackId !== null}
                         onClick={() => void handleBuyPack(pack.id)}
@@ -463,94 +520,142 @@ function BillingContent() {
                   );
                 })}
               </div>
+
+              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                Amounts are locked server-side and verified with the gateway before credits are added.
+              </p>
             </CardContent>
           </Card>
 
           {/* Credit Ledger */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <History className="h-4.5 w-4.5 text-slate-600" aria-hidden="true" />
-                Credit Ledger
-              </CardTitle>
-              <CardDescription>
-                Immutable record of monthly renewals, top-ups, campaign debits, and refunds.
-              </CardDescription>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <History className="h-4.5 w-4.5 text-slate-600" aria-hidden="true" />
+                    Credit Ledger
+                  </CardTitle>
+                  <CardDescription>
+                    Immutable record of monthly renewals, top-ups, campaign debits, and refunds.
+                  </CardDescription>
+                </div>
+                <div className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
+                  {[
+                    { id: "all", label: "All" },
+                    { id: "purchase", label: "Top-Ups" },
+                    { id: "renewal", label: "Renewals" },
+                    { id: "debit", label: "Debits & Refunds" },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() =>
+                        setLedgerFilter(f.id as "all" | "purchase" | "renewal" | "debit")
+                      }
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                        ledgerFilter === f.id
+                          ? "bg-white text-indigo-700 shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
-              {data.wallet.recentLedger.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 py-10 text-center">
-                  <History className="h-8 w-8 text-slate-300" aria-hidden="true" />
-                  <p className="mt-2 text-sm font-medium text-slate-700">No credit activity yet</p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Monthly renewals, credit pack purchases, and campaign debits will appear here.
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="py-2.5 pr-4">Activity</th>
-                        <th className="py-2.5 pr-4">Type</th>
-                        <th className="py-2.5 pr-4">Date</th>
-                        <th className="py-2.5 pr-4 text-right">Credits</th>
-                        <th className="py-2.5 text-right">Balance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {data.wallet.recentLedger.map((entry) => {
-                        const isCredit = entry.amount >= 0;
-                        const formattedDate = new Date(entry.createdAt).toLocaleDateString("en-IN", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        });
-                        return (
-                          <tr key={entry.id} className="hover:bg-slate-50/70">
-                            <td className="py-3 pr-4">
-                              <div className="flex items-center gap-2 font-medium text-slate-900">
-                                <span
-                                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                                    isCredit
-                                      ? "bg-emerald-50 text-emerald-600"
-                                      : "bg-slate-100 text-slate-600"
-                                  }`}
-                                >
-                                  {isCredit ? (
-                                    <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                                  ) : (
-                                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                  )}
-                                </span>
-                                <span>{entry.description}</span>
-                              </div>
-                            </td>
-                            <td className="py-3 pr-4">
-                              <Badge variant={isCredit ? "success" : "neutral"}>
-                                {entry.type.replace(/_/g, " ")}
-                              </Badge>
-                            </td>
-                            <td className="py-3 pr-4 text-xs text-slate-500">
-                              {formattedDate}
-                            </td>
-                            <td
-                              className={`py-3 pr-4 text-right font-mono font-semibold ${
-                                isCredit ? "text-emerald-700" : "text-slate-900"
-                              }`}
-                            >
-                              {isCredit ? `+${entry.amount.toLocaleString("en-IN")}` : entry.amount.toLocaleString("en-IN")}
-                            </td>
-                            <td className="py-3 text-right font-mono text-slate-700">
-                              {entry.balanceAfter.toLocaleString("en-IN")}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              {(() => {
+                const filteredLedger = data.wallet.recentLedger.filter((entry) => {
+                  if (ledgerFilter === "all") return true;
+                  const t = entry.type.toLowerCase();
+                  if (ledgerFilter === "purchase") return t.includes("purchase");
+                  if (ledgerFilter === "renewal") return t.includes("free") || t.includes("reset");
+                  return t.includes("debit") || t.includes("refund");
+                });
+                if (filteredLedger.length === 0) {
+                  return (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 py-10 text-center">
+                      <History className="h-8 w-8 text-slate-300" aria-hidden="true" />
+                      <p className="mt-2 text-sm font-medium text-slate-700">
+                        No matching ledger entries
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        Monthly renewals, credit pack purchases, and campaign debits will appear here.
+                      </p>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                          <th className="py-2.5 pr-4">Activity</th>
+                          <th className="py-2.5 pr-4">Type</th>
+                          <th className="py-2.5 pr-4">Date</th>
+                          <th className="py-2.5 pr-4 text-right">Credits</th>
+                          <th className="py-2.5 text-right">Balance</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredLedger.map((entry) => {
+                          const isCredit = entry.amount >= 0;
+                          const formattedDate = new Date(entry.createdAt).toLocaleDateString("en-IN", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          });
+                          return (
+                            <tr key={entry.id} className="hover:bg-slate-50/70">
+                              <td className="py-3 pr-4">
+                                <div className="flex items-center gap-2 font-medium text-slate-900">
+                                  <span
+                                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                                      isCredit
+                                        ? "bg-emerald-50 text-emerald-600"
+                                        : "bg-slate-100 text-slate-600"
+                                    }`}
+                                  >
+                                    {isCredit ? (
+                                      <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                                    ) : (
+                                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                    )}
+                                  </span>
+                                  <span>{entry.description}</span>
+                                </div>
+                              </td>
+                              <td className="py-3 pr-4">
+                                <Badge variant={isCredit ? "success" : "neutral"}>
+                                  {entry.type.replace(/_/g, " ")}
+                                </Badge>
+                              </td>
+                              <td className="py-3 pr-4 text-xs text-slate-500">
+                                {formattedDate}
+                              </td>
+                              <td
+                                className={`py-3 pr-4 text-right font-mono font-semibold ${
+                                  isCredit ? "text-emerald-700" : "text-slate-900"
+                                }`}
+                              >
+                                {isCredit
+                                  ? `+${entry.amount.toLocaleString("en-IN")}`
+                                  : entry.amount.toLocaleString("en-IN")}
+                              </td>
+                              <td className="py-3 text-right font-mono text-slate-700">
+                                {entry.balanceAfter.toLocaleString("en-IN")}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
         </>

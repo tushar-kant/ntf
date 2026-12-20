@@ -12,12 +12,16 @@ describe("credit pack catalog", () => {
       priceInr: 49,
       credits: 450,
     });
-    expect(getCreditPackById("pack_2499")).toMatchObject({
-      priceInr: 2499,
-      credits: 30000,
+    expect(getCreditPackById("pack_249")).toMatchObject({
+      priceInr: 249,
+      credits: 2600,
+    });
+    expect(getCreditPackById("pack_999")).toMatchObject({
+      priceInr: 999,
+      credits: 11500,
     });
     expect(getCreditPackById("pack_99999")).toBeUndefined();
-    expect(CREDIT_PACKS).toHaveLength(6);
+    expect(CREDIT_PACKS).toHaveLength(3);
     expect(CREDIT_RATES.pushRecipient).toBe(1);
     expect(CREDIT_RATES.emailRecipient).toBe(2);
     expect(CREDIT_RATES.pushAndEmailRecipient).toBe(3);

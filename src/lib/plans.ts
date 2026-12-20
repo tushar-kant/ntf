@@ -18,11 +18,8 @@ export interface CreditPack {
 
 export const CREDIT_PACKS: CreditPack[] = [
   { id: "pack_49", name: "Starter Pack", priceInr: 49, credits: 450 },
-  { id: "pack_99", name: "Basic Pack", priceInr: 99, credits: 1000 },
   { id: "pack_249", name: "Creator Pack", priceInr: 249, credits: 2600, popular: true },
-  { id: "pack_499", name: "Growth Pack", priceInr: 499, credits: 5500 },
-  { id: "pack_999", name: "Scale Pack", priceInr: 999, credits: 11500 },
-  { id: "pack_2499", name: "Agency Pack", priceInr: 2499, credits: 30000 },
+  { id: "pack_999", name: "Growth Pack", priceInr: 999, credits: 11500 },
 ];
 
 export function getCreditPackById(packId: string): CreditPack | undefined {

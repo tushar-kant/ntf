@@ -10,8 +10,9 @@
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-foreground: #ffffff;
-  --font-sans-stack: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono-stack: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans-stack: var(--font-inter), "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display-stack: var(--font-jakarta), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-mono-stack: var(--font-jetbrains-mono), "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @theme inline {
@@ -25,6 +26,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --font-sans: var(--font-sans-stack);
+  --font-display: var(--font-display-stack);
   --font-mono: var(--font-mono-stack);
 }
 
@@ -32,6 +34,11 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans-stack);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display-stack);
 }
 
 *:focus-visible {

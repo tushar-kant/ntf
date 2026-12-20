@@ -75,6 +75,7 @@ export default function WebsitesPage() {
   const [method, setMethod] = useState<"dns" | "file">("dns");
   const [framework, setFramework] = useState<IntegrationFramework>("nextjs");
   const [creating, setCreating] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const [oneTimeCredentials, setOneTimeCredentials] = useState<{
     projectId: string;
@@ -169,6 +170,7 @@ export default function WebsitesPage() {
       });
       setName("");
       setDomain("");
+      setShowAddForm(false);
       await loadProjects();
     } catch {
       setError("Network error while creating website.");
@@ -202,24 +204,36 @@ export default function WebsitesPage() {
   }
 
   const parsedDomain = parseWebsiteInput(domain);
+  const isFormVisible = showAddForm || (!loading && projects.length === 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Websites</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Connect your domains, customize your no-code opt-in widget, and manage push campaigns.
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Websites</h1>
+          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+            Connect your domains, configure your opt-in bell, and manage push campaigns.
           </p>
         </div>
 
-        <Link
-          href="/dashboard/onboarding"
-          className={buttonClassName({ variant: "primary", size: "md" })}
-        >
-          <Compass className="h-4 w-4" aria-hidden="true" />
-          Guided Setup Wizard
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant={isFormVisible ? "outline" : "primary"}
+            size="sm"
+            onClick={() => setShowAddForm((prev) => !prev)}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {isFormVisible && projects.length > 0 ? "Close Form" : "Add Website"}
+          </Button>
+          <Link
+            href="/dashboard/onboarding"
+            className={buttonClassName({ variant: "outline", size: "sm" })}
+          >
+            <Compass className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            Guided Setup
+          </Link>
+        </div>
       </div>
 
       {error ? (
@@ -233,12 +247,12 @@ export default function WebsitesPage() {
 
       {oneTimeCredentials ? (
         <Card className="border-emerald-300 bg-emerald-50/50">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-emerald-900">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base text-emerald-900">
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               Save your one-time project credentials
             </CardTitle>
-            <CardDescription className="text-emerald-800">
+            <CardDescription className="text-xs text-emerald-800">
               The secret key is shown once and stored as a hash on the server.
             </CardDescription>
           </CardHeader>
@@ -255,7 +269,7 @@ export default function WebsitesPage() {
               <span className="font-semibold">Verification Token:</span>{" "}
               {oneTimeCredentials.verificationTokenOnce}
             </div>
-            <div className="flex flex-wrap items-center gap-2 pt-3 font-sans">
+            <div className="flex flex-wrap items-center gap-2 pt-2 font-sans">
               <Link
                 href={`/dashboard/onboarding?projectId=${oneTimeCredentials.projectId}&step=3`}
                 className={buttonClassName({ variant: "primary", size: "sm" })}
@@ -275,92 +289,95 @@ export default function WebsitesPage() {
         </Card>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Add Website</CardTitle>
-          <CardDescription>
-            Choose your tech stack so Guided Setup &amp; Website Setup tailor the exact steps for you.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-            <div className="space-y-1 sm:col-span-3">
-              <label htmlFor="site-name" className="block text-xs font-medium text-slate-700">
-                Website Name
-              </label>
-              <input
-                id="site-name"
-                type="text"
-                required
-                minLength={2}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="My Blog"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-            </div>
+      {isFormVisible ? (
+        <Card className="border-indigo-200/80 shadow-xs">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Add a New Website</CardTitle>
+            <CardDescription className="text-xs">
+              Pick your tech stack so Guided Setup &amp; Website Setup tailor the exact steps for you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="site-name" className="block text-xs font-medium text-slate-700">
+                  Website Name
+                </label>
+                <input
+                  id="site-name"
+                  type="text"
+                  required
+                  minLength={2}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="My Blog"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
 
-            <div className="space-y-1 sm:col-span-4">
-              <label htmlFor="site-domain" className="block text-xs font-medium text-slate-700">
-                Website URL or Domain
-              </label>
-              <input
-                id="site-domain"
-                type="text"
-                required
-                value={domain}
-                onChange={(e) => setDomain(e.target.value)}
-                placeholder="https://example.com or localhost:3000"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
-              />
-              {domain.trim() && parsedDomain.valid ? (
-                <p className="text-[11px] text-emerald-700">
-                  Detected domain: <span className="font-mono font-semibold">{parsedDomain.domain}</span>
-                </p>
-              ) : null}
-            </div>
+              <div className="space-y-1.5">
+                <label htmlFor="site-domain" className="block text-xs font-medium text-slate-700">
+                  Website URL or Domain
+                </label>
+                <input
+                  id="site-domain"
+                  type="text"
+                  required
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                  placeholder="https://example.com"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                />
+                {domain.trim() && parsedDomain.valid ? (
+                  <p className="text-[11px] text-emerald-700">
+                    Detected: <span className="font-mono font-semibold">{parsedDomain.domain}</span>
+                  </p>
+                ) : null}
+              </div>
 
-            <div className="space-y-1 sm:col-span-3">
-              <label htmlFor="site-stack" className="block text-xs font-medium text-slate-700">
-                Tech Stack
-              </label>
-              <select
-                id="site-stack"
-                value={framework}
-                onChange={(e) => setFramework(e.target.value as IntegrationFramework)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900"
-              >
-                {INTEGRATION_FRAMEWORKS.map((fw) => (
-                  <option key={fw.id} value={fw.id}>
-                    {fw.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+              <div className="space-y-1.5">
+                <label htmlFor="site-stack" className="block text-xs font-medium text-slate-700">
+                  Tech Stack
+                </label>
+                <select
+                  id="site-stack"
+                  value={framework}
+                  onChange={(e) => setFramework(e.target.value as IntegrationFramework)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                >
+                  {INTEGRATION_FRAMEWORKS.map((fw) => (
+                    <option key={fw.id} value={fw.id}>
+                      {fw.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="space-y-1 sm:col-span-2">
-              <label htmlFor="verify-method" className="block text-xs font-medium text-slate-700">
-                Verification
-              </label>
-              <div className="flex gap-2">
+              <div className="space-y-1.5">
+                <label htmlFor="verify-method" className="block text-xs font-medium text-slate-700">
+                  Verification Method
+                </label>
                 <select
                   id="verify-method"
                   value={method}
                   onChange={(e) => setMethod(e.target.value as "dns" | "file")}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm text-slate-900"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
                 >
-                  <option value="dns">DNS TXT</option>
-                  <option value="file">File</option>
+                  <option value="dns">DNS TXT Record</option>
+                  <option value="file">Hosted Verification File</option>
                 </select>
-                <Button type="submit" disabled={creating} className="shrink-0">
+              </div>
+
+              <div className="flex items-center justify-end border-t border-slate-100 pt-3 sm:col-span-2">
+                <Button type="submit" disabled={creating} size="sm" className="w-full sm:w-auto">
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  {creating ? "Adding..." : "Add"}
+                  {creating ? "Creating..." : "Create Website"}
                 </Button>
               </div>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -454,44 +471,62 @@ export default function WebsitesPage() {
                       </Button>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                      <Link
-                        href={`/dashboard/websites/${project.id}/campaigns`}
-                        className={buttonClassName({ variant: "outline", size: "sm" })}
-                      >
-                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                        Campaigns
-                      </Link>
-                      <Link
-                        href={`/dashboard/websites/${project.id}/automations`}
-                        className={buttonClassName({ variant: "outline", size: "sm" })}
-                      >
-                        <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                        Automations
-                      </Link>
-                      <Link
-                        href={`/dashboard/websites/${project.id}/setup`}
-                        className={buttonClassName({ variant: "outline", size: "sm" })}
-                      >
-                        <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
-                        Setup
-                      </Link>
-                      <Link
-                        href={`/dashboard/onboarding?projectId=${project.id}`}
-                        className={buttonClassName({ variant: "outline", size: "sm" })}
-                      >
-                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                        Guided Tour
-                      </Link>
+                    <div className="space-y-2 border-t border-slate-100 pt-3">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <Link
+                          href={`/dashboard/websites/${project.id}/campaigns`}
+                          className={buttonClassName({
+                            variant: "outline",
+                            size: "sm",
+                            className: "w-full justify-center",
+                          })}
+                        >
+                          <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                          Campaigns
+                        </Link>
+                        <Link
+                          href={`/dashboard/websites/${project.id}/automations`}
+                          className={buttonClassName({
+                            variant: "outline",
+                            size: "sm",
+                            className: "w-full justify-center",
+                          })}
+                        >
+                          <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                          Automations
+                        </Link>
+                        <Link
+                          href={`/dashboard/websites/${project.id}/setup`}
+                          className={buttonClassName({
+                            variant: "outline",
+                            size: "sm",
+                            className: "w-full justify-center",
+                          })}
+                        >
+                          <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                          Setup
+                        </Link>
+                        <Link
+                          href={`/dashboard/onboarding?projectId=${project.id}`}
+                          className={buttonClassName({
+                            variant: "outline",
+                            size: "sm",
+                            className: "w-full justify-center",
+                          })}
+                        >
+                          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                          Guided
+                        </Link>
+                      </div>
                       <Link
                         href={`/dashboard/websites/${project.id}`}
                         className={buttonClassName({
                           variant: "primary",
                           size: "sm",
-                          className: "ml-auto",
+                          className: "w-full justify-center",
                         })}
                       >
-                        Manage
+                        Manage Website
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </div>

@@ -550,3 +550,408 @@ export async function getDashboardInsights(
     failureExplanations,
   };
 }
+
+export interface ScopedAnalyticsResult {
+  windowDays: number;
+  selectedProjectId: string | null;
+  selectedCampaignId: string | null;
+  websites: Array<{ id: string; name: string; domain: string }>;
+  campaigns: Array<{ id: string; projectId: string; name: string; status: string }>;
+  kpis: {
+    activeSubscribers: number;
+    expiredSubscribers: number;
+    unsubscribedCount: number;
+    newSubscribers: number;
+    campaignsCount: number;
+    attempted: number;
+    accepted: number;
+    failed: number;
+    expiredDeliveries: number;
+    clicked: number;
+    uniqueClickers: number;
+    ctrPercent: number;
+    deliveryRatePercent: number;
+    creditsCharged: number;
+    creditsPerClick: number;
+  };
+  recentClicks: Array<{
+    id: string;
+    campaignId: string;
+    campaignName: string;
+    subscriberId: string | null;
+    browser: string;
+    device: string;
+    origin: string;
+    tags: string[];
+    clickedAt: string;
+  }>;
+  trend: Array<{
+    date: string;
+    label: string;
+    accepted: number;
+    clicked: number;
+    newSubscribers: number;
+  }>;
+  campaignBreakdown: Array<{
+    id: string;
+    projectId: string;
+    websiteName: string;
+    name: string;
+    status: string;
+    totalTargeted: number;
+    accepted: number;
+    failed: number;
+    expired: number;
+    clicked: number;
+    ctrPercent: number;
+    reachPercent: number;
+    creditsCharged: number;
+    createdAt: string;
+  }>;
+  growthSources: Array<{ origin: string; count: number; sharePercent: number }>;
+  browserBreakdown: Array<{ name: string; count: number; sharePercent: number }>;
+  deviceBreakdown: Array<{ name: string; count: number; sharePercent: number }>;
+  failureExplanations: Array<FailureExplanation & { count: number }>;
+}
+
+export async function getScopedAnalytics(
+  userId: string,
+  options?: { projectId?: string; campaignId?: string; days?: number }
+): Promise<ScopedAnalyticsResult> {
+  await connectToDatabase();
+  const userObjId = new mongoose.Types.ObjectId(userId);
+  const windowDays = [7, 30, 90].includes(options?.days ?? 30)
+    ? (options?.days as number)
+    : 30;
+  const now = new Date();
+  const startDate = new Date(now.getTime() - (windowDays - 1) * 24 * 60 * 60 * 1000);
+  startDate.setUTCHours(0, 0, 0, 0);
+
+  let projectObjId: mongoose.Types.ObjectId | undefined;
+  if (options?.projectId) {
+    const owned = await assertProjectOwned(userId, options.projectId);
+    projectObjId = owned._id;
+  }
+
+  let campaignObjId: mongoose.Types.ObjectId | undefined;
+  if (options?.campaignId) {
+    const parsedCamp = objectIdSchema.safeParse(options.campaignId);
+    if (!parsedCamp.success) {
+      throw new AppError(ErrorCodes.NOT_FOUND, "Campaign not found.", 404);
+    }
+    const campDoc = await CampaignModel.findOne({
+      _id: parsedCamp.data,
+      userId: userObjId,
+      ...(projectObjId ? { projectId: projectObjId } : {}),
+    })
+      .select("_id projectId")
+      .lean();
+    if (!campDoc) {
+      throw new AppError(ErrorCodes.NOT_FOUND, "Campaign not found.", 404);
+    }
+    campaignObjId = campDoc._id;
+    if (!projectObjId) {
+      projectObjId = campDoc.projectId;
+    }
+  }
+
+  const subMatch: Record<string, unknown> = { userId: userObjId };
+  if (projectObjId) subMatch.projectId = projectObjId;
+
+  const campMatch: Record<string, unknown> = {
+    userId: userObjId,
+    createdAt: { $gte: startDate },
+  };
+  if (projectObjId) campMatch.projectId = projectObjId;
+  if (campaignObjId) campMatch._id = campaignObjId;
+
+  const delivMatch: Record<string, unknown> = {
+    userId: userObjId,
+    createdAt: { $gte: startDate },
+  };
+  if (projectObjId) delivMatch.projectId = projectObjId;
+  if (campaignObjId) delivMatch.campaignId = campaignObjId;
+
+  const clickMatch: Record<string, unknown> = {
+    userId: userObjId,
+    clickedAt: { $gte: startDate },
+  };
+  if (projectObjId) clickMatch.projectId = projectObjId;
+  if (campaignObjId) clickMatch.campaignId = campaignObjId;
+
+  const [
+    websites,
+    allProjectCampaigns,
+    subStatusCounts,
+    newSubsInWindow,
+    subGrowthRaw,
+    campaignsInScope,
+    activeSubsDocs,
+    originAgg,
+    failureAgg,
+    acceptedTrendRaw,
+    clickTrendRaw,
+    uniqueClickersRaw,
+    recentClickDocs,
+  ] = await Promise.all([
+    ProjectModel.find({ userId: userObjId })
+      .sort({ createdAt: -1 })
+      .select("_id name domain")
+      .lean(),
+    CampaignModel.find({
+      userId: userObjId,
+      ...(projectObjId ? { projectId: projectObjId } : {}),
+    })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .select("_id projectId name status")
+      .lean(),
+    SubscriptionModel.aggregate<{ _id: string; count: number }>([
+      { $match: subMatch },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    SubscriptionModel.countDocuments({
+      ...subMatch,
+      status: "active",
+      subscribedAt: { $gte: startDate },
+    }),
+    SubscriptionModel.aggregate<{ _id: string; count: number }>([
+      { $match: { ...subMatch, subscribedAt: { $gte: startDate } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$subscribedAt" } },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    CampaignModel.find(campMatch).sort({ createdAt: -1 }).limit(30).lean(),
+    SubscriptionModel.find({ ...subMatch, status: "active" })
+      .select("browser userAgent")
+      .limit(2000)
+      .lean(),
+    SubscriptionModel.aggregate<{ _id: string; count: number }>([
+      { $match: { ...subMatch, status: "active" } },
+      { $group: { _id: "$origin", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 6 },
+    ]),
+    DeliveryModel.aggregate<{ _id: string | null; count: number }>([
+      { $match: { ...delivMatch, status: { $in: ["failed", "expired"] } } },
+      { $group: { _id: "$errorCode", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 6 },
+    ]),
+    DeliveryModel.aggregate<{ _id: string; count: number }>([
+      { $match: { ...delivMatch, status: "accepted", acceptedAt: { $gte: startDate } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$acceptedAt" } },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    ClickEventModel.aggregate<{ _id: string; count: number }>([
+      { $match: clickMatch },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$clickedAt" } },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    ClickEventModel.distinct("subscriptionId", {
+      ...clickMatch,
+      subscriptionId: { $ne: null },
+    }),
+    ClickEventModel.find(clickMatch)
+      .sort({ clickedAt: -1 })
+      .limit(15)
+      .populate("subscriptionId", "browser userAgent origin tags")
+      .lean(),
+  ]);
+
+  const websiteNameById = new Map(websites.map((w) => [w._id.toString(), w.name]));
+  const subSummary = { active: 0, expired: 0, unsubscribed: 0 };
+  for (const row of subStatusCounts) {
+    if (row._id === "active" || row._id === "expired" || row._id === "unsubscribed") {
+      subSummary[row._id] = row.count;
+    }
+  }
+
+  let attempted = 0;
+  let accepted = 0;
+  let failed = 0;
+  let expiredDeliveries = 0;
+  let clicked = 0;
+  let creditsCharged = 0;
+
+  const campaignBreakdown = campaignsInScope.map((c) => {
+    const t = c.stats?.totalTargeted ?? 0;
+    const acc = c.stats?.accepted ?? 0;
+    const fail = c.stats?.failed ?? 0;
+    const exp = c.stats?.expired ?? 0;
+    const clk = c.stats?.clicked ?? 0;
+    const chg = c.creditsCharged ?? 0;
+
+    attempted += t;
+    accepted += acc;
+    failed += fail;
+    expiredDeliveries += exp;
+    clicked += clk;
+    creditsCharged += chg;
+
+    return {
+      id: c._id.toString(),
+      projectId: c.projectId.toString(),
+      websiteName: websiteNameById.get(c.projectId.toString()) ?? "Website",
+      name: c.name,
+      status: c.status,
+      totalTargeted: t,
+      accepted: acc,
+      failed: fail,
+      expired: exp,
+      clicked: clk,
+      ctrPercent: calculateAcceptedCtrPercent(clk, acc),
+      reachPercent: t > 0 ? Number(((acc / t) * 100).toFixed(1)) : 0,
+      creditsCharged: chg,
+      createdAt: c.createdAt.toISOString(),
+    };
+  });
+
+  const acceptedMap = new Map(acceptedTrendRaw.map((r) => [r._id, r.count]));
+  const clickMap = new Map(clickTrendRaw.map((r) => [r._id, r.count]));
+  const subsMap = new Map(subGrowthRaw.map((r) => [r._id, r.count]));
+
+  const trend: ScopedAnalyticsResult["trend"] = [];
+  for (let i = windowDays - 1; i >= 0; i -= 1) {
+    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    const key = d.toISOString().slice(0, 10);
+    const label =
+      windowDays <= 7
+        ? d.toLocaleDateString("en-US", { weekday: "short" })
+        : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    trend.push({
+      date: key,
+      label,
+      accepted: acceptedMap.get(key) ?? 0,
+      clicked: clickMap.get(key) ?? 0,
+      newSubscribers: subsMap.get(key) ?? 0,
+    });
+  }
+
+  const growthSources = originAgg.map((row) => ({
+    origin: row._id || "Direct",
+    count: row.count,
+    sharePercent:
+      subSummary.active > 0
+        ? Number(((row.count / subSummary.active) * 100).toFixed(1))
+        : 0,
+  }));
+
+  const browserCounts = new Map<string, number>();
+  const deviceCounts = new Map<string, number>();
+  for (const sub of activeSubsDocs) {
+    const browserName = sub.browser?.trim() || "Unknown";
+    browserCounts.set(browserName, (browserCounts.get(browserName) ?? 0) + 1);
+    const device = detectDeviceType(sub.userAgent);
+    deviceCounts.set(device, (deviceCounts.get(device) ?? 0) + 1);
+  }
+
+  const totalSampled = activeSubsDocs.length;
+  const browserBreakdown = Array.from(browserCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, count]) => ({
+      name,
+      count,
+      sharePercent:
+        totalSampled > 0 ? Number(((count / totalSampled) * 100).toFixed(1)) : 0,
+    }));
+
+  const deviceBreakdown = Array.from(deviceCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, count]) => ({
+      name,
+      count,
+      sharePercent:
+        totalSampled > 0 ? Number(((count / totalSampled) * 100).toFixed(1)) : 0,
+    }));
+
+  const failureExplanations = failureAgg.map((row) => ({
+    ...explainDeliveryFailure(row._id ?? undefined),
+    count: row.count,
+  }));
+
+  const campaignNameById = new Map(
+    allProjectCampaigns.map((c) => [c._id.toString(), c.name])
+  );
+
+  const recentClicks = recentClickDocs.map((doc) => {
+    const sub = doc.subscriptionId as unknown as {
+      _id?: mongoose.Types.ObjectId;
+      browser?: string;
+      userAgent?: string;
+      origin?: string;
+      tags?: string[];
+    } | null;
+
+    return {
+      id: doc._id.toString(),
+      campaignId: doc.campaignId.toString(),
+      campaignName: campaignNameById.get(doc.campaignId.toString()) ?? "Campaign",
+      subscriberId: sub?._id ? sub._id.toString() : null,
+      browser: sub?.browser?.trim() || "Unknown",
+      device: detectDeviceType(sub?.userAgent),
+      origin: sub?.origin || "Direct",
+      tags: Array.isArray(sub?.tags) ? sub.tags : [],
+      clickedAt: doc.clickedAt.toISOString(),
+    };
+  });
+
+  const uniqueClickers = uniqueClickersRaw.length;
+  const deliveryRatePercent =
+    attempted > 0 ? Number(((accepted / attempted) * 100).toFixed(1)) : 0;
+  const creditsPerClick =
+    clicked > 0 ? Number((creditsCharged / clicked).toFixed(1)) : 0;
+
+  return {
+    windowDays,
+    selectedProjectId: projectObjId ? projectObjId.toString() : null,
+    selectedCampaignId: campaignObjId ? campaignObjId.toString() : null,
+    websites: websites.map((w) => ({
+      id: w._id.toString(),
+      name: w.name,
+      domain: w.domain,
+    })),
+    campaigns: allProjectCampaigns.map((c) => ({
+      id: c._id.toString(),
+      projectId: c.projectId.toString(),
+      name: c.name,
+      status: c.status,
+    })),
+    kpis: {
+      activeSubscribers: subSummary.active,
+      expiredSubscribers: subSummary.expired,
+      unsubscribedCount: subSummary.unsubscribed,
+      newSubscribers: newSubsInWindow,
+      campaignsCount: campaignsInScope.length,
+      attempted,
+      accepted,
+      failed,
+      expiredDeliveries,
+      clicked,
+      uniqueClickers,
+      ctrPercent: calculateAcceptedCtrPercent(clicked, accepted),
+      deliveryRatePercent,
+      creditsCharged,
+      creditsPerClick,
+    },
+    recentClicks,
+    trend,
+    campaignBreakdown,
+    growthSources,
+    browserBreakdown,
+    deviceBreakdown,
+    failureExplanations,
+  };
+}

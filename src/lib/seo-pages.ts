@@ -113,14 +113,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     },
     steps: [
       {
-        title: "Upload notifybuff-sw.js to your root folder",
+        title: "Download & activate the 1-file WordPress plugin",
         detail:
-          "Place notifybuff-sw.js in public_html/ (alongside wp-config.php) so it resolves at /notifybuff-sw.js.",
+          "Download notifybuff-web-push.php from Guided Setup or Website Setup, upload it in WP Plugins, and paste your Project ID.",
       },
       {
-        title: "Add the deferred SDK snippet",
+        title: "Enable the no-code opt-in bell",
         detail:
-          "Paste the <script> tag in your child theme footer or WPCode plugin.",
+          "Customize your floating bell or banner inside NotifyBuff Widget Builder—no JavaScript or child theme edits required.",
       },
       {
         title: "Verify domain & send",
