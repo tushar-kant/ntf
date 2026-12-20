@@ -11,6 +11,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  ConversionFunnels,
+  type OptInFunnelProps,
+} from "@/components/analytics/conversion-funnels";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -23,9 +27,12 @@ interface AnalyticsData {
     accepted: number;
     failed: number;
     expired: number;
+    shown?: number;
     clicked: number;
+    dismissed?: number;
     acceptedCtrPercent: number;
   };
+  optInFunnel?: OptInFunnelProps;
   subscriberGrowth: Array<{ date: string; newSubscribers: number }>;
 }
 
@@ -113,13 +120,15 @@ export default function ProjectAnalyticsPage() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
             {[
               { label: "Active Subscribers", value: data.subscribers.active },
               { label: "Campaigns Sent", value: data.campaigns.sentCount },
               { label: "Attempted", value: data.campaigns.attempted },
               { label: "Accepted", value: data.campaigns.accepted },
+              { label: "Shown", value: data.campaigns.shown ?? 0 },
               { label: "Tracked Clicks", value: data.campaigns.clicked },
+              { label: "Cleared", value: data.campaigns.dismissed ?? 0 },
               {
                 label: "Accepted-to-Click",
                 value: `${data.campaigns.acceptedCtrPercent}%`,
@@ -139,6 +148,25 @@ export default function ProjectAnalyticsPage() {
               </Card>
             ))}
           </div>
+
+          <ConversionFunnels
+            optInFunnel={
+              data.optInFunnel ?? {
+                impressions: 0,
+                accepted: 0,
+                rejected: 0,
+                dismissed: 0,
+                acceptRatePercent: 0,
+              }
+            }
+            pushFunnel={{
+              targeted: data.campaigns.attempted,
+              accepted: data.campaigns.accepted,
+              shown: data.campaigns.shown ?? 0,
+              clicked: data.campaigns.clicked,
+              dismissed: data.campaigns.dismissed ?? 0,
+            }}
+          />
 
           <Card>
             <CardHeader>

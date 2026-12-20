@@ -27,6 +27,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ConversionFunnels } from "@/components/analytics/conversion-funnels";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClassName } from "@/components/ui/button";
 import {
@@ -268,14 +269,14 @@ function AnalyticsHubInner() {
               {
                 label: "Accepted",
                 value: data.kpis.accepted.toLocaleString("en-IN"),
-                sub: `${data.kpis.deliveryRatePercent}% delivery rate`,
+                sub: `${data.kpis.deliveryRatePercent}% delivery • ${(data.kpis.shown ?? 0).toLocaleString("en-IN")} shown`,
                 icon: BellRing,
                 color: "bg-emerald-50 text-emerald-600",
               },
               {
                 label: "Clicks",
                 value: data.kpis.clicked.toLocaleString("en-IN"),
-                sub: `${data.kpis.uniqueClickers.toLocaleString("en-IN")} unique clickers`,
+                sub: `${data.kpis.uniqueClickers.toLocaleString("en-IN")} unique • ${(data.kpis.dismissed ?? 0).toLocaleString("en-IN")} cleared`,
                 icon: MousePointerClick,
                 color: "bg-violet-50 text-violet-600",
               },
@@ -320,6 +321,18 @@ function AnalyticsHubInner() {
               );
             })}
           </div>
+
+          {/* Conversion Funnels: Opt-In Bell + Push Delivery */}
+          <ConversionFunnels
+            optInFunnel={data.optInFunnel}
+            pushFunnel={{
+              targeted: data.kpis.attempted,
+              accepted: data.kpis.accepted,
+              shown: data.kpis.shown ?? 0,
+              clicked: data.kpis.clicked,
+              dismissed: data.kpis.dismissed ?? 0,
+            }}
+          />
 
           {/* Trend Chart */}
           <Card>
@@ -489,7 +502,9 @@ function AnalyticsHubInner() {
                         <th className="py-2.5 pr-4">Website</th>
                         <th className="py-2.5 pr-4">Status</th>
                         <th className="py-2.5 pr-4 text-right">Accepted</th>
+                        <th className="py-2.5 pr-4 text-right">Shown</th>
                         <th className="py-2.5 pr-4 text-right">Clicks</th>
+                        <th className="py-2.5 pr-4 text-right">Cleared</th>
                         <th className="py-2.5 pr-4 text-right">CTR</th>
                         <th className="py-2.5 pr-4 text-right">Credits</th>
                         <th className="py-2.5 text-right">Action</th>
@@ -534,8 +549,14 @@ function AnalyticsHubInner() {
                             <td className="py-3 pr-4 text-right font-mono text-xs text-slate-900">
                               {c.accepted.toLocaleString("en-IN")} / {c.totalTargeted.toLocaleString("en-IN")}
                             </td>
+                            <td className="py-3 pr-4 text-right font-mono text-xs text-slate-700">
+                              {(c.shown ?? 0).toLocaleString("en-IN")}
+                            </td>
                             <td className="py-3 pr-4 text-right font-mono text-xs text-slate-900">
                               {c.clicked.toLocaleString("en-IN")}
+                            </td>
+                            <td className="py-3 pr-4 text-right font-mono text-xs text-slate-600">
+                              {(c.dismissed ?? 0).toLocaleString("en-IN")}
                             </td>
                             <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-indigo-700">
                               {c.ctrPercent}%

@@ -359,6 +359,23 @@
     return false;
   }
 
+  function sendWidgetFunnelEvent(eventType, widgetStyle) {
+    if (!state.projectId || !eventType) return;
+    try {
+      fetch(`${state.apiBase}/api/sdk/widget-event`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          publicProjectId: state.projectId,
+          eventType,
+          widgetStyle: widgetStyle || "bell",
+          deviceId: getOrCreateDeviceId(),
+        }),
+      }).catch(() => {});
+    } catch {}
+  }
+
   function renderOptInWidget(widget) {
     if (typeof document === "undefined" || !widget || !widget.enabled) return;
     if (document.getElementById("notifybuff-widget-root")) return;
@@ -395,16 +412,23 @@
     }
 
     const dismiss = () => {
+      sendWidgetFunnelEvent("dismissed", widget.style);
       markWidgetDismissed();
       root.remove();
     };
 
     const handleSubscribeClick = async () => {
       try {
-        await subscribe();
+        const res = await subscribe();
+        if (!res || !res.alreadySubscribed) {
+          sendWidgetFunnelEvent("accepted", widget.style);
+        }
         root.remove();
       } catch {
-        if (getPermission() === "default") {
+        if (getPermission() === "denied") {
+          sendWidgetFunnelEvent("rejected", widget.style);
+          root.remove();
+        } else if (getPermission() === "default") {
           dismiss();
         } else {
           root.remove();
@@ -516,6 +540,7 @@
     }
 
     document.body.appendChild(root);
+    sendWidgetFunnelEvent("impression", widget.style);
   }
 
   async function autoMountWidget() {

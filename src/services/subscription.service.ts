@@ -5,8 +5,12 @@ import { AppError, ErrorCodes } from "@/lib/errors";
 import { DEFAULT_OPT_IN_WIDGET } from "@/lib/widget-helpers";
 import { CampaignModel } from "@/models/Campaign";
 import { ClickEventModel, type PushTrackingEventType } from "@/models/ClickEvent";
-import { ProjectModel } from "@/models/Project";
+import { ProjectModel, type WidgetStyle } from "@/models/Project";
 import { SubscriptionModel } from "@/models/Subscription";
+import {
+  WidgetEventModel,
+  type WidgetFunnelEventType,
+} from "@/models/WidgetEvent";
 
 export function hashEndpoint(endpoint: string): string {
   return crypto.createHash("sha256").update(endpoint).digest("hex");
@@ -307,4 +311,34 @@ export async function recordSdkClick(input: {
   );
 
   return { recorded: true, eventType };
+}
+
+export async function recordWidgetFunnelEvent(input: {
+  publicProjectId: string;
+  eventType: WidgetFunnelEventType;
+  widgetStyle?: WidgetStyle;
+  deviceId?: string;
+}) {
+  await connectToDatabase();
+  const project = await ProjectModel.findOne({
+    publicProjectId: input.publicProjectId,
+    status: "active",
+  })
+    .select("_id userId")
+    .lean();
+
+  if (!project) {
+    throw new AppError(ErrorCodes.NOT_FOUND, "Project not found.", 404);
+  }
+
+  await WidgetEventModel.create({
+    userId: project.userId,
+    projectId: project._id,
+    eventType: input.eventType,
+    widgetStyle: input.widgetStyle ?? "bell",
+    deviceId: input.deviceId?.trim().slice(0, 128) || undefined,
+    createdAt: new Date(),
+  });
+
+  return { recorded: true, eventType: input.eventType };
 }

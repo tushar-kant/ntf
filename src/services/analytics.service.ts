@@ -16,7 +16,34 @@ import { ClickEventModel } from "@/models/ClickEvent";
 import { DeliveryModel } from "@/models/Delivery";
 import { ProjectModel } from "@/models/Project";
 import { SubscriptionModel } from "@/models/Subscription";
+import { WidgetEventModel } from "@/models/WidgetEvent";
 import { getWalletSummary } from "@/services/wallet.service";
+
+export interface OptInFunnelStats {
+  impressions: number;
+  accepted: number;
+  rejected: number;
+  dismissed: number;
+  acceptRatePercent: number;
+}
+
+function buildOptInFunnel(
+  rows: Array<{ _id: string; count: number }>
+): OptInFunnelStats {
+  let impressions = 0;
+  let accepted = 0;
+  let rejected = 0;
+  let dismissed = 0;
+  for (const row of rows) {
+    if (row._id === "impression") impressions = row.count;
+    else if (row._id === "accepted") accepted = row.count;
+    else if (row._id === "rejected") rejected = row.count;
+    else if (row._id === "dismissed") dismissed = row.count;
+  }
+  const acceptRatePercent =
+    impressions > 0 ? Number(((accepted / impressions) * 100).toFixed(1)) : 0;
+  return { impressions, accepted, rejected, dismissed, acceptRatePercent };
+}
 
 export function calculateAcceptedCtrPercent(clicks: number, accepted: number): number {
   if (accepted <= 0 || clicks <= 0) return 0;
@@ -98,7 +125,8 @@ export async function getProjectAnalytics(
   const startDate = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
   const userObjId = new mongoose.Types.ObjectId(userId);
 
-  const [subCounts, subGrowthRaw, campaignAgg, recentCampaigns] = await Promise.all([
+  const [subCounts, subGrowthRaw, campaignAgg, recentCampaigns, widgetFunnelRaw] =
+    await Promise.all([
     SubscriptionModel.aggregate<{ _id: string; count: number }>([
       { $match: { projectId: project._id, userId: userObjId } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
@@ -126,7 +154,9 @@ export async function getProjectAnalytics(
       accepted: number;
       failed: number;
       expired: number;
+      shown: number;
       clicked: number;
+      dismissed: number;
     }>([
       {
         $match: {
@@ -143,7 +173,9 @@ export async function getProjectAnalytics(
           accepted: { $sum: "$stats.accepted" },
           failed: { $sum: "$stats.failed" },
           expired: { $sum: "$stats.expired" },
+          shown: { $sum: "$stats.shown" },
           clicked: { $sum: "$stats.clicked" },
+          dismissed: { $sum: "$stats.dismissed" },
         },
       },
     ]),
@@ -151,6 +183,16 @@ export async function getProjectAnalytics(
       .sort({ createdAt: -1 })
       .limit(10)
       .lean(),
+    WidgetEventModel.aggregate<{ _id: string; count: number }>([
+      {
+        $match: {
+          projectId: project._id,
+          userId: userObjId,
+          createdAt: { $gte: startDate },
+        },
+      },
+      { $group: { _id: "$eventType", count: { $sum: 1 } } },
+    ]),
   ]);
 
   const subscribers = { active: 0, expired: 0, unsubscribed: 0 };
@@ -177,7 +219,9 @@ export async function getProjectAnalytics(
     accepted: 0,
     failed: 0,
     expired: 0,
+    shown: 0,
     clicked: 0,
+    dismissed: 0,
   };
 
   return {
@@ -189,9 +233,12 @@ export async function getProjectAnalytics(
       accepted: agg.accepted,
       failed: agg.failed,
       expired: agg.expired,
+      shown: agg.shown,
       clicked: agg.clicked,
+      dismissed: agg.dismissed,
       acceptedCtrPercent: calculateAcceptedCtrPercent(agg.clicked, agg.accepted),
     },
+    optInFunnel: buildOptInFunnel(widgetFunnelRaw),
     subscriberGrowth,
     recentCampaigns: recentCampaigns.map((c) => ({
       id: c._id.toString(),
@@ -392,6 +439,7 @@ export async function getDashboardInsights(
       {
         $match: {
           userId: userObjId,
+          eventType: { $nin: ["impression", "dismiss"] },
           clickedAt: { $gte: sevenDaysAgo },
         },
       },
@@ -568,7 +616,9 @@ export interface ScopedAnalyticsResult {
     accepted: number;
     failed: number;
     expiredDeliveries: number;
+    shown: number;
     clicked: number;
+    dismissed: number;
     uniqueClickers: number;
     ctrPercent: number;
     deliveryRatePercent: number;
@@ -603,7 +653,9 @@ export interface ScopedAnalyticsResult {
     accepted: number;
     failed: number;
     expired: number;
+    shown: number;
     clicked: number;
+    dismissed: number;
     ctrPercent: number;
     reachPercent: number;
     creditsCharged: number;
@@ -613,6 +665,7 @@ export interface ScopedAnalyticsResult {
   browserBreakdown: Array<{ name: string; count: number; sharePercent: number }>;
   deviceBreakdown: Array<{ name: string; count: number; sharePercent: number }>;
   failureExplanations: Array<FailureExplanation & { count: number }>;
+  optInFunnel: OptInFunnelStats;
 }
 
 export async function getScopedAnalytics(
@@ -675,6 +728,7 @@ export async function getScopedAnalytics(
 
   const clickMatch: Record<string, unknown> = {
     userId: userObjId,
+    eventType: { $nin: ["impression", "dismiss"] },
     clickedAt: { $gte: startDate },
   };
   if (projectObjId) clickMatch.projectId = projectObjId;
@@ -694,6 +748,7 @@ export async function getScopedAnalytics(
     clickTrendRaw,
     uniqueClickersRaw,
     recentClickDocs,
+    widgetFunnelRaw,
   ] = await Promise.all([
     ProjectModel.find({ userId: userObjId })
       .sort({ createdAt: -1 })
@@ -769,6 +824,16 @@ export async function getScopedAnalytics(
       .limit(15)
       .populate("subscriptionId", "browser userAgent origin tags")
       .lean(),
+    WidgetEventModel.aggregate<{ _id: string; count: number }>([
+      {
+        $match: {
+          userId: userObjId,
+          ...(projectObjId ? { projectId: projectObjId } : {}),
+          createdAt: { $gte: startDate },
+        },
+      },
+      { $group: { _id: "$eventType", count: { $sum: 1 } } },
+    ]),
   ]);
 
   const websiteNameById = new Map(websites.map((w) => [w._id.toString(), w.name]));
@@ -783,7 +848,9 @@ export async function getScopedAnalytics(
   let accepted = 0;
   let failed = 0;
   let expiredDeliveries = 0;
+  let shown = 0;
   let clicked = 0;
+  let dismissed = 0;
   let creditsCharged = 0;
 
   const campaignBreakdown = campaignsInScope.map((c) => {
@@ -791,14 +858,18 @@ export async function getScopedAnalytics(
     const acc = c.stats?.accepted ?? 0;
     const fail = c.stats?.failed ?? 0;
     const exp = c.stats?.expired ?? 0;
+    const shw = c.stats?.shown ?? 0;
     const clk = c.stats?.clicked ?? 0;
+    const dsm = c.stats?.dismissed ?? 0;
     const chg = c.creditsCharged ?? 0;
 
     attempted += t;
     accepted += acc;
     failed += fail;
     expiredDeliveries += exp;
+    shown += shw;
     clicked += clk;
+    dismissed += dsm;
     creditsCharged += chg;
 
     return {
@@ -811,7 +882,9 @@ export async function getScopedAnalytics(
       accepted: acc,
       failed: fail,
       expired: exp,
+      shown: shw,
       clicked: clk,
+      dismissed: dsm,
       ctrPercent: calculateAcceptedCtrPercent(clk, acc),
       reachPercent: t > 0 ? Number(((acc / t) * 100).toFixed(1)) : 0,
       creditsCharged: chg,
@@ -940,7 +1013,9 @@ export async function getScopedAnalytics(
       accepted,
       failed,
       expiredDeliveries,
+      shown,
       clicked,
+      dismissed,
       uniqueClickers,
       ctrPercent: calculateAcceptedCtrPercent(clicked, accepted),
       deliveryRatePercent,
@@ -954,5 +1029,6 @@ export async function getScopedAnalytics(
     browserBreakdown,
     deviceBreakdown,
     failureExplanations,
+    optInFunnel: buildOptInFunnel(widgetFunnelRaw),
   };
 }
