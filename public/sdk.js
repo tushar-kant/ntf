@@ -65,12 +65,46 @@
     return navigator.serviceWorker.register(state.swPath);
   }
 
+  let subscribePromise = null;
+
+  function getOrCreateDeviceId() {
+    const key = "nb_device_id";
+    const existing = readStorage(key);
+    if (existing && existing.length >= 8) return existing;
+    let generated = "";
+    try {
+      if (global.crypto && typeof global.crypto.randomUUID === "function") {
+        generated = global.crypto.randomUUID();
+      }
+    } catch {}
+    if (!generated) {
+      generated = `nb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+    }
+    writeStorage(key, generated);
+    return generated;
+  }
+
   async function subscribe() {
+    if (subscribePromise) {
+      return subscribePromise;
+    }
+    subscribePromise = runSubscribe();
+    try {
+      return await subscribePromise;
+    } finally {
+      subscribePromise = null;
+    }
+  }
+
+  async function runSubscribe() {
     if (!isSupported()) {
       throw new Error("Web Push notifications are not supported in this browser.");
     }
 
-    const permission = await Notification.requestPermission();
+    const permission =
+      Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
     if (permission !== "granted") {
       throw new Error("Notification permission was not granted.");
     }
@@ -82,15 +116,25 @@
     const expectedKey = urlBase64ToUint8Array(config.vapidPublicKey);
     let subscription = await registration.pushManager.getSubscription();
 
+    let keysMatch = false;
     if (subscription && subscription.options && subscription.options.applicationServerKey) {
       const existingBytes = new Uint8Array(subscription.options.applicationServerKey);
-      const keysMatch =
+      keysMatch =
         existingBytes.length === expectedKey.length &&
         existingBytes.every((val, idx) => val === expectedKey[idx]);
       if (!keysMatch) {
         await subscription.unsubscribe();
         subscription = null;
       }
+    }
+
+    if (subscription && keysMatch && isWidgetAccepted()) {
+      markWidgetAccepted();
+      return {
+        subscribed: true,
+        permission,
+        alreadySubscribed: true,
+      };
     }
 
     if (!subscription) {
@@ -121,6 +165,7 @@
       body: JSON.stringify({
         publicProjectId: state.projectId,
         origin: global.location.origin,
+        deviceId: getOrCreateDeviceId(),
         timezone:
           typeof Intl !== "undefined"
             ? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -140,13 +185,18 @@
       throw new Error(json?.error?.message || "Failed to register subscription.");
     }
 
+    markWidgetAccepted();
+
     return {
       subscribed: true,
       permission,
+      alreadySubscribed: Boolean(json.data?.alreadySubscribed),
     };
   }
 
   async function unsubscribe() {
+    clearWidgetAccepted();
+
     if (!isSupported()) {
       return { unsubscribed: false };
     }
@@ -229,12 +279,91 @@
     return json.data || { queuedCount: 0 };
   }
 
+  function getStorageKeys() {
+    const scope = state.projectId || "default";
+    return {
+      accepted: `nb_widget_accepted_${scope}`,
+      dismissedAt: `nb_widget_dismissed_at_${scope}`,
+    };
+  }
+
+  function readStorage(key) {
+    try {
+      const val = global.localStorage.getItem(key);
+      if (val !== null) return val;
+    } catch {}
+    try {
+      return global.sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      global.localStorage.setItem(key, value);
+      return;
+    } catch {}
+    try {
+      global.sessionStorage.setItem(key, value);
+    } catch {}
+  }
+
+  function removeStorage(key) {
+    try {
+      global.localStorage.removeItem(key);
+    } catch {}
+    try {
+      global.sessionStorage.removeItem(key);
+    } catch {}
+  }
+
+  function isWidgetAccepted() {
+    const { accepted } = getStorageKeys();
+    return readStorage(accepted) === "1";
+  }
+
+  function markWidgetAccepted() {
+    const { accepted, dismissedAt } = getStorageKeys();
+    writeStorage(accepted, "1");
+    removeStorage(dismissedAt);
+    if (typeof document !== "undefined") {
+      const existing = document.getElementById("notifybuff-widget-root");
+      if (existing) existing.remove();
+    }
+  }
+
+  function clearWidgetAccepted() {
+    const { accepted } = getStorageKeys();
+    removeStorage(accepted);
+  }
+
+  function markWidgetDismissed() {
+    const { dismissedAt } = getStorageKeys();
+    writeStorage(dismissedAt, String(Date.now()));
+  }
+
+  function isWithinDismissCooldown(repromptHours) {
+    const { dismissedAt } = getStorageKeys();
+    const raw = readStorage(dismissedAt);
+    if (!raw) return false;
+    const hours = Number(repromptHours);
+    if (hours === 0) return true;
+    const effectiveHours = Number.isFinite(hours) && hours > 0 ? hours : 24;
+    const ts = Number(raw);
+    if (!Number.isFinite(ts) || ts <= 0) return false;
+    if (Date.now() - ts < effectiveHours * 3600 * 1000) {
+      return true;
+    }
+    removeStorage(dismissedAt);
+    return false;
+  }
+
   function renderOptInWidget(widget) {
     if (typeof document === "undefined" || !widget || !widget.enabled) return;
     if (document.getElementById("notifybuff-widget-root")) return;
-    try {
-      if (global.sessionStorage.getItem("nb_widget_dismissed") === "1") return;
-    } catch {}
+    if (getPermission() !== "default") return;
+    if (isWidgetAccepted() || isWithinDismissCooldown(widget.repromptHours)) return;
 
     const root = document.createElement("div");
     root.id = "notifybuff-widget-root";
@@ -266,13 +395,28 @@
     }
 
     const dismiss = () => {
-      try {
-        global.sessionStorage.setItem("nb_widget_dismissed", "1");
-      } catch {}
+      markWidgetDismissed();
       root.remove();
     };
 
+    const handleSubscribeClick = async () => {
+      try {
+        await subscribe();
+        root.remove();
+      } catch {
+        if (getPermission() === "default") {
+          dismiss();
+        } else {
+          root.remove();
+        }
+      }
+    };
+
     if (widget.style === "bell") {
+      const wrap = document.createElement("div");
+      wrap.style.position = "relative";
+      wrap.style.display = "inline-block";
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.title = widget.promptText || "Enable notifications";
@@ -287,13 +431,35 @@
       btn.style.boxShadow = "0 8px 24px rgba(15, 23, 42, 0.25)";
       btn.style.fontSize = "20px";
       btn.textContent = "🔔";
-      btn.onclick = async () => {
-        try {
-          await subscribe();
-          root.remove();
-        } catch {}
+      btn.onclick = handleSubscribeClick;
+
+      const closeBell = document.createElement("button");
+      closeBell.type = "button";
+      closeBell.textContent = "×";
+      closeBell.title = "Dismiss";
+      closeBell.setAttribute("aria-label", "Dismiss notifications prompt");
+      closeBell.style.position = "absolute";
+      closeBell.style.top = "-6px";
+      closeBell.style.right = "-6px";
+      closeBell.style.width = "20px";
+      closeBell.style.height = "20px";
+      closeBell.style.borderRadius = "9999px";
+      closeBell.style.border = "none";
+      closeBell.style.background = "#0f172a";
+      closeBell.style.color = "#ffffff";
+      closeBell.style.fontSize = "12px";
+      closeBell.style.lineHeight = "20px";
+      closeBell.style.padding = "0";
+      closeBell.style.cursor = "pointer";
+      closeBell.style.boxShadow = "0 2px 6px rgba(15, 23, 42, 0.3)";
+      closeBell.onclick = (e) => {
+        e.stopPropagation();
+        dismiss();
       };
-      root.appendChild(btn);
+
+      wrap.appendChild(btn);
+      wrap.appendChild(closeBell);
+      root.appendChild(wrap);
     } else {
       const box = document.createElement("div");
       if (widget.style === "card") {
@@ -330,12 +496,7 @@
       allowBtn.style.fontSize = "12px";
       allowBtn.style.fontWeight = "600";
       allowBtn.style.cursor = "pointer";
-      allowBtn.onclick = async () => {
-        try {
-          await subscribe();
-          root.remove();
-        } catch {}
-      };
+      allowBtn.onclick = handleSubscribeClick;
 
       const closeBtn = document.createElement("button");
       closeBtn.type = "button";
@@ -359,11 +520,18 @@
 
   async function autoMountWidget() {
     if (!state.projectId || !isSupported()) return;
+    if (isWidgetAccepted()) return;
     try {
       const status = await getStatus();
-      if (!status.supported || status.subscribed || status.permission !== "default") return;
+      if (!status.supported || status.subscribed || status.permission !== "default") {
+        if (status.subscribed || status.permission === "granted") {
+          markWidgetAccepted();
+        }
+        return;
+      }
       const config = await fetchConfig();
       if (!config.optInWidget || !config.optInWidget.enabled) return;
+      if (isWithinDismissCooldown(config.optInWidget.repromptHours)) return;
       const delayMs = Math.max(0, Number(config.optInWidget.delaySeconds || 0)) * 1000;
       setTimeout(() => renderOptInWidget(config.optInWidget), delayMs);
     } catch {}

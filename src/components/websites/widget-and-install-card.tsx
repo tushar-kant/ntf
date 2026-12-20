@@ -24,6 +24,7 @@ interface WidgetState {
   buttonText: string;
   accentColor: string;
   delaySeconds: number;
+  repromptHours: number;
 }
 
 export function WidgetAndInstallCard({
@@ -43,9 +44,9 @@ export function WidgetAndInstallCard({
   useEffect(() => {
     fetch(`/api/projects/${projectId}/widget`)
       .then((r) => r.json())
-      .then((json: { success: boolean; data?: { widget: WidgetState } }) => {
+      .then((json: { success: boolean; data?: { widget: Partial<WidgetState> } }) => {
         if (json.success && json.data?.widget) {
-          setWidget(json.data.widget);
+          setWidget({ ...DEFAULT_OPT_IN_WIDGET, ...json.data.widget });
         }
       })
       .catch(() => {});
@@ -111,7 +112,7 @@ export function WidgetAndInstallCard({
             Automatically show opt-in prompt to new visitors
           </label>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="block text-xs font-medium text-slate-700">
                 Widget Style
@@ -164,11 +165,33 @@ export function WidgetAndInstallCard({
                 onChange={(e) =>
                   setWidget((prev) => ({
                     ...prev,
-                    delaySeconds: Number(e.target.value),
+                    delaySeconds: Math.max(0, Math.min(60, Number(e.target.value) || 0)),
                   }))
                 }
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Re-show After Dismiss (Hours)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={720}
+                value={widget.repromptHours}
+                onChange={(e) =>
+                  setWidget((prev) => ({
+                    ...prev,
+                    repromptHours: Math.max(0, Math.min(720, Number(e.target.value) || 0)),
+                  }))
+                }
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                0 = never re-show after dismiss. Always hidden once accepted.
+              </p>
             </div>
           </div>
 

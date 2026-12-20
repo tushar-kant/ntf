@@ -9,7 +9,7 @@ import { CREDIT_PACKS, CREDIT_RATES, FREE_MONTHLY_CREDITS } from "@/lib/plans";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "One universal credit wallet for Web Push, Email campaigns, and metered features. Includes free monthly credits plus pay-as-you-go INR credit packs.",
+    "Simple credit wallet for Web Push notifications. Includes free monthly credits plus pay-as-you-go INR credit packs.",
 };
 
 export default function PricingPage() {
@@ -17,10 +17,10 @@ export default function PricingPage() {
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="max-w-2xl">
         <Badge variant="default" className="mb-4">
-          Universal Credit Wallet
+          Web Push Credit Wallet
         </Badge>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          One wallet for everything you send
+          Simple pricing for Web Push
         </h1>
         <p className="mt-3 text-base text-slate-600">
           Every account gets{" "}
@@ -32,8 +32,8 @@ export default function PricingPage() {
         </p>
       </div>
 
-      {/* Credit Rates */}
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Credit Rate */}
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>1 Push Recipient</CardDescription>
@@ -45,22 +45,11 @@ export default function PricingPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>1 Managed Email Recipient</CardDescription>
-            <CardTitle className="text-xl">{CREDIT_RATES.emailRecipient} credits</CardTitle>
+            <CardDescription>Expired / Failed Deliveries</CardDescription>
+            <CardTitle className="text-xl">0 credits</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-slate-500">
-            Uses the same wallet balance
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>1 Push + Email Recipient</CardDescription>
-            <CardTitle className="text-xl">
-              {CREDIT_RATES.pushAndEmailRecipient} credits
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-slate-500">
-            Combined multi-channel reach
+            404/410 expired subscriptions are automatically refunded
           </CardContent>
         </Card>
       </div>

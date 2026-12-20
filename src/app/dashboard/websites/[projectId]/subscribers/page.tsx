@@ -14,6 +14,7 @@ interface SubscriberItem {
   origin: string;
   browser: string;
   timezone?: string;
+  lastActiveIp?: string;
   tags?: string[];
   subscribedAt: string;
   lastSeenAt?: string;
@@ -159,6 +160,7 @@ export default function ProjectSubscribersPage() {
                   <tr>
                     <th className="py-2 pr-4">Browser &amp; Timezone</th>
                     <th className="py-2 pr-4">Origin</th>
+                    <th className="py-2 pr-4">Last Active IP</th>
                     <th className="py-2 pr-4">Tags</th>
                     <th className="py-2 pr-4">Status</th>
                     <th className="py-2 text-right">Subscribed</th>
@@ -177,6 +179,11 @@ export default function ProjectSubscribersPage() {
                       </td>
                       <td className="py-2.5 pr-4 font-mono text-xs text-slate-600">
                         {sub.origin}
+                      </td>
+                      <td className="py-2.5 pr-4 font-mono text-xs text-slate-600">
+                        {sub.lastActiveIp || (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
                       <td className="py-2.5 pr-4">
                         {sub.tags && sub.tags.length > 0 ? (

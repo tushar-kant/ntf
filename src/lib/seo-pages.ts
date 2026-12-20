@@ -318,9 +318,9 @@ add_action("wp_footer", function () {
           "Invoices, onboarding guides, and searchable archives belong in email.",
       },
     ],
-    codeTitle: "Combined Strategy Example",
-    codeSnippet: `// Use Web Push for instant alerts, Email for long-form follow-ups
-// NotifyBuff's Universal Credit Wallet is designed to meter both cleanly.`,
+    codeTitle: "Web Push Delivery Example",
+    codeSnippet: `// Trigger an instant Web Push notification via NotifyBuff
+await window.NotifyBuff?.trackEvent("flash_sale_started");`,
     comparisonRows: [
       {
         dimension: "Opt-in friction",
@@ -349,9 +349,9 @@ add_action("wp_footer", function () {
     ],
     faqs: [
       {
-        question: "Does NotifyBuff plan to support Email too?",
+        question: "Does NotifyBuff focus exclusively on Web Push?",
         answer:
-          "Yes—managed email campaigns are on the Release 2 roadmap using the same Universal Credit Wallet.",
+          "Yes. NotifyBuff is purpose-built for fast, reliable Web Push notifications with VAPID encryption, audience tagging, and automated triggers.",
       },
     ],
   },

@@ -13,6 +13,8 @@ export interface ISubscription extends Document {
   };
   status: SubscriptionStatus;
   origin: string;
+  deviceId?: string;
+  lastActiveIp?: string;
   userAgent?: string;
   browser?: string;
   timezone?: string;
@@ -68,6 +70,15 @@ const subscriptionSchema = new Schema<ISubscription>(
       type: String,
       required: true,
     },
+    deviceId: {
+      type: String,
+      trim: true,
+    },
+    lastActiveIp: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+    },
     userAgent: {
       type: String,
     },
@@ -106,6 +117,7 @@ const subscriptionSchema = new Schema<ISubscription>(
 );
 
 subscriptionSchema.index({ projectId: 1, endpointHash: 1 }, { unique: true });
+subscriptionSchema.index({ projectId: 1, deviceId: 1 }, { sparse: true });
 subscriptionSchema.index({ projectId: 1, status: 1 });
 
 export const SubscriptionModel: Model<ISubscription> =

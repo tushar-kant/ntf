@@ -8,6 +8,7 @@ import { registerPushSubscription } from "@/services/subscription.service";
 const subscribeSchema = z.object({
   publicProjectId: z.string().trim().min(4),
   origin: z.string().url().optional(),
+  deviceId: z.string().trim().min(8).max(128).optional(),
   timezone: z.string().trim().max(64).optional(),
   subscription: z.object({
     endpoint: z.string().url(),
@@ -36,7 +37,8 @@ export async function OPTIONS(req: Request) {
 export async function POST(req: Request) {
   const headerOrigin = req.headers.get("origin");
   try {
-    enforceRateLimit(`sdk-subscribe:${getClientIp(req)}`, {
+    const clientIp = getClientIp(req);
+    enforceRateLimit(`sdk-subscribe:${clientIp}`, {
       limit: 60,
       windowMs: 60_000,
     });
@@ -46,6 +48,8 @@ export async function POST(req: Request) {
     const result = await registerPushSubscription({
       publicProjectId: input.publicProjectId,
       origin: effectiveOrigin,
+      deviceId: input.deviceId,
+      ipAddress: clientIp !== "unknown" ? clientIp : undefined,
       endpoint: input.subscription.endpoint,
       keys: input.subscription.keys,
       userAgent: req.headers.get("user-agent") || undefined,

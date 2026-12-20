@@ -13,6 +13,10 @@ describe("widget-helpers", () => {
     );
   });
 
+  it("includes default repromptHours in DEFAULT_OPT_IN_WIDGET", () => {
+    expect(DEFAULT_OPT_IN_WIDGET.repromptHours).toBe(24);
+  });
+
   it("generates a 1-file WordPress plugin serving SW and SDK", () => {
     const php = generateWordPressPluginPhp("https://notifybuff.com/", "nb_wp123");
     expect(php).toContain("Plugin Name: NotifyBuff Web Push");

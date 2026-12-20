@@ -15,6 +15,12 @@ const widgetPatchSchema = z.object({
   buttonText: z.string().trim().min(2).max(40),
   accentColor: z.string().trim().max(20),
   delaySeconds: z.number().int().min(0).max(60),
+  repromptHours: z
+    .number()
+    .int()
+    .min(0)
+    .max(720)
+    .default(DEFAULT_OPT_IN_WIDGET.repromptHours),
 });
 
 async function assertOwnedProject(userId: string, projectId: string) {
@@ -46,6 +52,7 @@ export async function GET(
       buttonText: project.optInWidget?.buttonText ?? DEFAULT_OPT_IN_WIDGET.buttonText,
       accentColor: project.optInWidget?.accentColor ?? DEFAULT_OPT_IN_WIDGET.accentColor,
       delaySeconds: project.optInWidget?.delaySeconds ?? DEFAULT_OPT_IN_WIDGET.delaySeconds,
+      repromptHours: project.optInWidget?.repromptHours ?? DEFAULT_OPT_IN_WIDGET.repromptHours,
     };
     return apiSuccess({ widget }, "Widget configuration retrieved");
   } catch (error) {
@@ -72,6 +79,7 @@ export async function PATCH(
       buttonText: input.buttonText,
       accentColor: sanitizeHexColor(input.accentColor),
       delaySeconds: input.delaySeconds,
+      repromptHours: input.repromptHours,
     };
     await project.save();
 

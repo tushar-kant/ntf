@@ -31,6 +31,7 @@ export interface IProjectOptInWidget {
   buttonText: string;
   accentColor: string;
   delaySeconds: number;
+  repromptHours: number;
 }
 
 export interface IProject extends Document {
@@ -190,6 +191,12 @@ const projectSchema = new Schema<IProject>(
         default: 3,
         min: 0,
         max: 60,
+      },
+      repromptHours: {
+        type: Number,
+        default: 24,
+        min: 0,
+        max: 720,
       },
     },
     isSandbox: {

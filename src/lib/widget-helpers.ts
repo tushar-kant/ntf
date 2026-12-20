@@ -8,6 +8,7 @@ export const DEFAULT_OPT_IN_WIDGET: IProjectOptInWidget = {
   buttonText: "Allow Notifications",
   accentColor: "#4f46e5",
   delaySeconds: 3,
+  repromptHours: 24,
 };
 
 export function sanitizeHexColor(color?: string): string {

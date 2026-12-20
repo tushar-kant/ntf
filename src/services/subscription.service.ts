@@ -89,6 +89,7 @@ export async function getPublicSdkConfig(
       buttonText: project.optInWidget?.buttonText ?? DEFAULT_OPT_IN_WIDGET.buttonText,
       accentColor: project.optInWidget?.accentColor ?? DEFAULT_OPT_IN_WIDGET.accentColor,
       delaySeconds: project.optInWidget?.delaySeconds ?? DEFAULT_OPT_IN_WIDGET.delaySeconds,
+      repromptHours: project.optInWidget?.repromptHours ?? DEFAULT_OPT_IN_WIDGET.repromptHours,
     },
   };
 }
@@ -98,6 +99,8 @@ export async function registerPushSubscription(input: {
   origin: string;
   endpoint: string;
   keys: { p256dh: string; auth: string };
+  deviceId?: string;
+  ipAddress?: string;
   userAgent?: string;
   timezone?: string;
 }) {
@@ -137,12 +140,33 @@ export async function registerPushSubscription(input: {
 
   const endpointHash = hashEndpoint(input.endpoint);
   const now = new Date();
+  const normalizedDeviceId = input.deviceId?.trim() || undefined;
+  const normalizedIp = input.ipAddress?.trim().slice(0, 64) || undefined;
+
+  const existingByEndpoint = await SubscriptionModel.findOne({
+    projectId: project._id,
+    endpointHash,
+  }).lean();
+
+  const existingByDevice =
+    !existingByEndpoint && normalizedDeviceId
+      ? await SubscriptionModel.findOne({
+          projectId: project._id,
+          deviceId: normalizedDeviceId,
+          status: "active",
+        }).lean()
+      : null;
+
+  const alreadySubscribed = Boolean(
+    (existingByEndpoint && existingByEndpoint.status === "active") || existingByDevice
+  );
+
+  const filter = existingByDevice
+    ? { _id: existingByDevice._id }
+    : { projectId: project._id, endpointHash };
 
   await SubscriptionModel.findOneAndUpdate(
-    {
-      projectId: project._id,
-      endpointHash,
-    },
+    filter,
     {
       $set: {
         userId: project.userId,
@@ -155,6 +179,8 @@ export async function registerPushSubscription(input: {
         },
         status: "active",
         origin: input.origin,
+        ...(normalizedDeviceId ? { deviceId: normalizedDeviceId } : {}),
+        ...(normalizedIp ? { lastActiveIp: normalizedIp } : {}),
         userAgent: input.userAgent?.slice(0, 300),
         browser: detectBrowserName(input.userAgent),
         ...(input.timezone ? { timezone: input.timezone } : {}),
@@ -167,12 +193,13 @@ export async function registerPushSubscription(input: {
         unsubscribedAt: 1,
       },
     },
-    { upsert: true, returnDocument: "after" }
+    { upsert: !existingByDevice, returnDocument: "after" }
   );
 
   return {
     subscribed: true,
     status: "active" as const,
+    alreadySubscribed,
   };
 }
 
